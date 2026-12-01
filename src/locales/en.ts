@@ -1710,4 +1710,11 @@ export const en: Record<string, string> = {
   "Elige una issue para vincular a los cambios locales": "Choose an issue to link to local changes",
   "No hay issues abiertas.": "No open issues.",
   "Issue #{number} vinculada a los cambios locales": "Issue #{number} linked to local changes",
+  // Breadcrumbs y Modo Zen
+  "Ruta del archivo": "File path",
+  "Copiar ruta relativa ({path})": "Copy relative path ({path})",
+  "Ruta copiada: {path}": "Path copied: {path}",
+  "Ver: Alternar modo Zen": "View: Toggle Zen Mode",
+  "Modo Zen activado (pulsa Esc dos veces o Ctrl+Alt+Z para salir)": "Zen Mode enabled (press Esc twice or Ctrl+Alt+Z to exit)",
+  "Modo Zen desactivado": "Zen Mode disabled",
 };
