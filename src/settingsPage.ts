@@ -4,6 +4,7 @@ import { disconnectGithub, getAccount, hasToken, refreshAccount, setToken } from
 import { connectFlow } from "./githubConnect";
 import { buildKeybindings } from "./keybindingsView";
 import { ACCENTS, DEFAULTS, FONTS, commit, currentTheme, setTheme, state, syntaxOptionsFor, type Settings } from "./settings";
+import { parseImportedSettings, QUICK_PROFILES, serializeSettingsForExport, type QuickProfileId } from "./projectSettings";
 import { adaptToMyTerminal, listShells } from "./terminal";
 import { detectPrefs, schemeOptions, type Detected } from "./terminalPrefs";
 import { openThemeGallery } from "./themeGallery";
@@ -21,7 +22,14 @@ type BoolKey =
   | "autoSave"
   | "formatOnSave"
   | "inlineAiEnabled"
-  | "aiHandoff";
+  | "aiHandoff"
+  | "stickyScroll"
+  | "bracketPairColorization"
+  | "renderIndentGuides"
+  | "insertSpaces"
+  | "scrollBeyondLastLine"
+  | "trimTrailingWhitespace"
+  | "insertFinalNewline";
 
 interface Section {
   id: string;
@@ -253,7 +261,80 @@ function buildEditor() {
       state.settings.fontFamily = FONTS[v];
     },
   );
+  const cursorStyle = selectCtl(
+    "st-cursor-style",
+    () => [
+      ["line", t("Línea")],
+      ["block", t("Bloque")],
+      ["underline", t("Subrayado")],
+    ],
+    () => state.settings.cursorStyle,
+    (v) => {
+      state.settings.cursorStyle = v as Settings["cursorStyle"];
+    },
+  );
+  const cursorBlink = selectCtl(
+    "st-cursor-blink",
+    () => [
+      ["smooth", t("Suave")],
+      ["blink", t("Clásico")],
+      ["phase", t("Gradual")],
+      ["solid", t("Fijo")],
+    ],
+    () => state.settings.cursorBlinking,
+    (v) => {
+      state.settings.cursorBlinking = v as Settings["cursorBlinking"];
+    },
+  );
+
+  const profiles = h("div", "sp-inline");
+  const applyProfile = (id: QuickProfileId, label: string) => {
+    Object.assign(state.settings, QUICK_PROFILES[id]);
+    commit();
+    setStatus(t("Perfil «{name}» aplicado", { name: label }), 3000);
+  };
+  profiles.append(
+    button("st-prof-dev", t("Desarrollo"), () => applyProfile("dev", t("Desarrollo"))),
+    button("st-prof-pres", t("Presentación"), () => applyProfile("presentation", t("Presentación"))),
+    button("st-prof-min", t("Minimal"), () => applyProfile("minimal", t("Minimal"))),
+  );
+
+  const portable = h("div", "sp-inline");
+  portable.append(
+    button("st-export-json", t("Exportar JSON"), () => {
+      const json = serializeSettingsForExport(state.settings);
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "pulso-settings.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus(t("Configuración exportada a pulso-settings.json"), 3500);
+    }),
+    button("st-import-json", t("Importar JSON…"), () => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".json,application/json";
+      input.onchange = async () => {
+        const f = input.files?.[0];
+        if (!f) return;
+        try {
+          const parsed = parseImportedSettings(await f.text());
+          Object.assign(state.settings, parsed);
+          commit();
+          setStatus(t("Configuración importada correctamente"), 3500);
+        } catch (e) {
+          setStatus(e instanceof Error ? e.message : String(e), 5000);
+        }
+      };
+      input.click();
+    }),
+  );
+
   addSection("editor", t("Editor"), t("Cómo se ve y se comporta el texto."), [
+    row(t("Perfiles rápidos"), t("Cambia en un clic entre vista de desarrollo, presentación o minimalista."), profiles, "perfil profile preset zen"),
+    row(t("Configuración portable"), t("Exporta o importa tus ajustes de Pulso en un archivo JSON."), portable, "exportar importar json backup"),
     row(t("Fuente"), t("Tipografía del editor."), font, "fuente font"),
     row(
       t("Tamaño de fuente"),
@@ -289,6 +370,50 @@ function buildEditor() {
       switchCtl("st-ligatures", "ligatures"),
     ),
     row(t("Minimapa"), t("Vista en miniatura del archivo a la derecha."), switchCtl("st-minimap", "minimap")),
+    row(
+      t("Encabezados fijos (Sticky Scroll)"),
+      t("Mantiene visible en la parte superior la función o clase actual mientras haces scroll."),
+      switchCtl("st-sticky", "stickyScroll"),
+      "sticky scroll cabecera funcion clase",
+    ),
+    row(
+      t("Colorear pares de corchetes"),
+      t("Colorea llaves, paréntesis y corchetes anidados para leer bloques rápido."),
+      switchCtl("st-brackets", "bracketPairColorization"),
+      "corchetes brackets llaves",
+    ),
+    row(
+      t("Guías de sangría"),
+      t("Muestra líneas verticales suaves por cada nivel de indentación."),
+      switchCtl("st-guides", "renderIndentGuides"),
+      "guias indent sangria",
+    ),
+    row(
+      t("Usar espacios al tabular"),
+      t("Inserta espacios en vez del carácter Tab al pulsar Tabulador."),
+      switchCtl("st-insert-spaces", "insertSpaces"),
+      "espacios tab spaces",
+    ),
+    row(
+      t("Desplazar más allá de la última línea"),
+      t("Permite hacer scroll debajo del final del archivo."),
+      switchCtl("st-scroll-beyond", "scrollBeyondLastLine"),
+      "scroll final",
+    ),
+    row(
+      t("Quitar espacios finales al guardar"),
+      t("Elimina espacios sobrantes al final de cada línea (compatible con .editorconfig)."),
+      switchCtl("st-trim-ws", "trimTrailingWhitespace"),
+      "espacios trim guardar",
+    ),
+    row(
+      t("Salto de línea final al guardar"),
+      t("Asegura una línea vacía al final del archivo."),
+      switchCtl("st-final-nl", "insertFinalNewline"),
+      "newline eof guardar",
+    ),
+    row(t("Estilo del cursor"), t("Forma del cursor en el editor."), cursorStyle, "cursor estilo"),
+    row(t("Parpadeo del cursor"), t("Animación del parpadeo del cursor."), cursorBlink, "cursor blink parpadeo"),
     row(t("Ajuste de línea"), t("Parte las líneas largas en vez de desplazarse en horizontal."), switchCtl("st-wrap", "wordWrap"), "wrap"),
     row(t("Números de línea"), t("Muestra la numeración a la izquierda."), switchCtl("st-lines", "lineNumbers")),
     row(t("Mostrar espacios"), t("Dibuja los espacios y tabulaciones."), switchCtl("st-whitespace", "whitespace"), "whitespace"),
