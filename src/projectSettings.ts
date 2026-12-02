@@ -31,14 +31,7 @@ const EXPORTABLE_STR_KEYS = [
   "boardProgressLabel",
 ] as const;
 
-const EXPORTABLE_BOOL_KEYS = [
-  ...PROJECT_BOOL_KEYS,
-  "ligatures",
-  "whitespace",
-  "smoothCaret",
-  "inlineAiEnabled",
-  "aiHandoff",
-] as const;
+const EXPORTABLE_BOOL_KEYS = [...PROJECT_BOOL_KEYS, "ligatures", "whitespace", "smoothCaret", "inlineAiEnabled", "aiHandoff"] as const;
 
 /** Extrae ajustes comunes de la sección `[*]` de un archivo `.editorconfig`. */
 export function parseEditorConfig(raw: string): Partial<Settings> {
@@ -56,7 +49,10 @@ export function parseEditorConfig(raw: string): Partial<Settings> {
     const eq = trimmed.indexOf("=");
     if (eq === -1) continue;
     const key = trimmed.slice(0, eq).trim().toLowerCase();
-    const val = trimmed.slice(eq + 1).trim().toLowerCase();
+    const val = trimmed
+      .slice(eq + 1)
+      .trim()
+      .toLowerCase();
     if (key === "indent_size" || key === "tab_width") {
       const n = Number.parseInt(val, 10);
       if (Number.isFinite(n) && n >= 1 && n <= 8) out.tabSize = n;
@@ -100,18 +96,19 @@ export function parseProjectSettings(raw: string): Partial<Settings> {
   if (src.cursorStyle === "line" || src.cursorStyle === "block" || src.cursorStyle === "underline") {
     out.cursorStyle = src.cursorStyle;
   }
-  if (src.cursorBlinking === "blink" || src.cursorBlinking === "smooth" || src.cursorBlinking === "phase" || src.cursorBlinking === "solid") {
+  if (
+    src.cursorBlinking === "blink" ||
+    src.cursorBlinking === "smooth" ||
+    src.cursorBlinking === "phase" ||
+    src.cursorBlinking === "solid"
+  ) {
     out.cursorBlinking = src.cursorBlinking;
   }
   return out;
 }
 
 /** Combina configuración global + .editorconfig + .pulso/settings.json con prioridad creciente. */
-export function mergeEffectiveSettings(
-  global: Settings,
-  editorConfig?: Partial<Settings>,
-  project?: Partial<Settings>,
-): Settings {
+export function mergeEffectiveSettings(global: Settings, editorConfig?: Partial<Settings>, project?: Partial<Settings>): Settings {
   return {
     ...global,
     ...(editorConfig ?? {}),
@@ -154,7 +151,12 @@ export function parseImportedSettings(raw: string): Partial<Settings> {
       (out as Record<string, unknown>)[k] = src[k];
     }
   }
-  if (typeof src.terminalFontSize === "number" && Number.isInteger(src.terminalFontSize) && src.terminalFontSize >= 0 && src.terminalFontSize <= 32) {
+  if (
+    typeof src.terminalFontSize === "number" &&
+    Number.isInteger(src.terminalFontSize) &&
+    src.terminalFontSize >= 0 &&
+    src.terminalFontSize <= 32
+  ) {
     out.terminalFontSize = src.terminalFontSize;
   }
   return out;

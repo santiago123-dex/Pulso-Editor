@@ -333,8 +333,18 @@ function buildEditor() {
   );
 
   addSection("editor", t("Editor"), t("Cómo se ve y se comporta el texto."), [
-    row(t("Perfiles rápidos"), t("Cambia en un clic entre vista de desarrollo, presentación o minimalista."), profiles, "perfil profile preset zen"),
-    row(t("Configuración portable"), t("Exporta o importa tus ajustes de Pulso en un archivo JSON."), portable, "exportar importar json backup"),
+    row(
+      t("Perfiles rápidos"),
+      t("Cambia en un clic entre vista de desarrollo, presentación o minimalista."),
+      profiles,
+      "perfil profile preset zen",
+    ),
+    row(
+      t("Configuración portable"),
+      t("Exporta o importa tus ajustes de Pulso en un archivo JSON."),
+      portable,
+      "exportar importar json backup",
+    ),
     row(t("Fuente"), t("Tipografía del editor."), font, "fuente font"),
     row(
       t("Tamaño de fuente"),

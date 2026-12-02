@@ -51,11 +51,7 @@ trim_trailing_whitespace = false
   });
 
   it("fusiona global < .editorconfig < .pulso/settings.json en orden de prioridad", () => {
-    const eff = mergeEffectiveSettings(
-      DEFAULTS,
-      { tabSize: 4, trimTrailingWhitespace: true },
-      { tabSize: 2, wordWrap: true },
-    );
+    const eff = mergeEffectiveSettings(DEFAULTS, { tabSize: 4, trimTrailingWhitespace: true }, { tabSize: 2, wordWrap: true });
     expect(eff.tabSize).toBe(2);
     expect(eff.trimTrailingWhitespace).toBe(true);
     expect(eff.wordWrap).toBe(true);
