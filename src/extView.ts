@@ -11,6 +11,8 @@ import {
   type ExtensionManifest,
   type InstalledExtension,
 } from "./extModel";
+import { BUILTIN_EXTENSIONS, filterBuiltins, loadBuiltinState, setBuiltinEnabled } from "./extBuiltins";
+import { syncBuiltinExtensionsRuntime } from "./extRuntime";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
 
@@ -19,13 +21,69 @@ interface InstallPreview {
   manifest: ExtensionManifest;
 }
 
+type ExtTab = "builtin" | "installed";
+
 let extensions: InstalledExtension[] = [];
 let query = "";
+let activeTab: ExtTab = "builtin";
 
-function renderExtensions() {
-  const list = document.getElementById("ext-list");
-  if (!list) return;
-  list.innerHTML = "";
+function updateTabButtons() {
+  const bBtn = document.getElementById("ext-tab-builtin");
+  const iBtn = document.getElementById("ext-tab-installed");
+  if (bBtn) {
+    bBtn.className = `ext-tab${activeTab === "builtin" ? " active" : ""}`;
+    bBtn.setAttribute("aria-selected", String(activeTab === "builtin"));
+    bBtn.textContent = `${t("Integradas")} (${BUILTIN_EXTENSIONS.length})`;
+  }
+  if (iBtn) {
+    iBtn.className = `ext-tab${activeTab === "installed" ? " active" : ""}`;
+    iBtn.setAttribute("aria-selected", String(activeTab === "installed"));
+    iBtn.textContent = `${t("Instaladas")} (${extensions.length})`;
+  }
+}
+
+function renderBuiltins(list: HTMLElement) {
+  const state = loadBuiltinState();
+  const shown = filterBuiltins(query);
+  if (!shown.length) {
+    list.append(h("div", "ext-empty", t("Ninguna extensión coincide con el filtro.")));
+    return;
+  }
+
+  for (const ext of shown) {
+    const enabled = Boolean(state[ext.id]);
+    const name = ext.name();
+    const card = h("div", `ext-card${enabled ? "" : " disabled"}`);
+    card.setAttribute("role", "listitem");
+
+    const head = h("div", "ext-head");
+    head.append(
+      h("span", "ext-name", name),
+      h("span", "ext-badge-official", t("Oficial")),
+      h("span", "ext-pill", enabled ? t("Activa") : t("Desactivada")),
+    );
+    card.append(head);
+    card.append(h("div", "ext-desc", ext.description()));
+    card.append(h("div", "ext-meta", `${ext.category()} · ${ext.summary()}`));
+
+    const actions = h("div", "ext-actions");
+    const toggleLabel = enabled ? t("Desactivar") : t("Activar");
+    const toggleBtn = h("button", "", toggleLabel);
+    toggleBtn.type = "button";
+    toggleBtn.setAttribute("aria-label", `${toggleLabel} ${name}`);
+    toggleBtn.onclick = () => {
+      setBuiltinEnabled(ext.id, !enabled);
+      syncBuiltinExtensionsRuntime();
+      setStatus(!enabled ? t("Extensión «{name}» activada.", { name }) : t("Extensión «{name}» desactivada.", { name }), 3000);
+      renderExtensions();
+    };
+    actions.append(toggleBtn);
+    card.append(actions);
+    list.append(card);
+  }
+}
+
+function renderInstalled(list: HTMLElement) {
   const shown = filterExtensions(extensions, query);
   if (!shown.length) {
     list.append(
@@ -106,6 +164,21 @@ function renderExtensions() {
   }
 }
 
+function renderExtensions() {
+  const list = document.getElementById("ext-list");
+  if (!list) return;
+  list.innerHTML = "";
+  const hasTabs = Boolean(document.getElementById("ext-tabs"));
+  if (hasTabs) {
+    updateTabButtons();
+    if (activeTab === "builtin") {
+      renderBuiltins(list);
+      return;
+    }
+  }
+  renderInstalled(list);
+}
+
 export async function refreshExtensions() {
   if (!inTauri) {
     renderExtensions();
@@ -135,6 +208,7 @@ export async function installExtensionFromFolder() {
     if (r !== "install") return;
     const installed = await invoke<InstalledExtension>("ext_confirm_install", { token: preview.token });
     setStatus(t("Extensión «{name}» instalada.", { name: installed.manifest.name }), 4000);
+    activeTab = "installed";
     await refreshExtensions();
   } catch (e) {
     setStatus(String(e), 6000);
@@ -146,10 +220,26 @@ export function setExtensionsVisible(on: boolean) {
 }
 
 export function initExtensions() {
+  syncBuiltinExtensionsRuntime();
+
   const search = document.getElementById("ext-search") as HTMLInputElement | null;
   if (search) {
     search.oninput = () => {
       query = search.value;
+      renderExtensions();
+    };
+  }
+  const bBtn = document.getElementById("ext-tab-builtin");
+  if (bBtn) {
+    bBtn.onclick = () => {
+      activeTab = "builtin";
+      renderExtensions();
+    };
+  }
+  const iBtn = document.getElementById("ext-tab-installed");
+  if (iBtn) {
+    iBtn.onclick = () => {
+      activeTab = "installed";
       renderExtensions();
     };
   }
