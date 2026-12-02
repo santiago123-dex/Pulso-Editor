@@ -1,6 +1,22 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { BUILTIN_EXTENSIONS, EXTRA_THEMES, filterBuiltins, isBuiltinEnabled, loadBuiltinState, setBuiltinEnabled } from "./extBuiltins";
-import { findColorMatches, findTodoMatches, syncBuiltinExtensionsRuntime } from "./extRuntime";
+import {
+  BUILTIN_EXTENSIONS,
+  EXTRA_THEMES,
+  filterBuiltins,
+  getBuiltinOption,
+  isBuiltinEnabled,
+  loadBuiltinState,
+  setBuiltinEnabled,
+  setBuiltinOption,
+} from "./extBuiltins";
+import {
+  findColorMatches,
+  findEnvSecretMatches,
+  findTodoMatches,
+  isEnvFilePath,
+  syncBuiltinExtensionsRuntime,
+  toCurlCommand,
+} from "./extRuntime";
 import { THEMES } from "./themes";
 
 const mem = new Map<string, string>();
@@ -15,22 +31,53 @@ beforeEach(() => {
 });
 
 describe("extBuiltins & extRuntime", () => {
-  it("expone las 6 extensiones oficiales integradas y persiste su estado", () => {
-    expect(BUILTIN_EXTENSIONS.length).toBe(6);
+  it("expone las 9 extensiones oficiales integradas y persiste estado y opciones", () => {
+    expect(BUILTIN_EXTENSIONS.length).toBe(9);
     expect(isBuiltinEnabled("pulso.todo-highlighter")).toBe(true);
+    expect(isBuiltinEnabled("pulso.env-shield")).toBe(true);
     setBuiltinEnabled("pulso.todo-highlighter", false);
     expect(loadBuiltinState()["pulso.todo-highlighter"]).toBe(false);
     expect(filterBuiltins("catppuccin").map((e) => e.id)).toEqual(["pulso.themes-extra"]);
+
+    expect(getBuiltinOption("pulso.env-shield", "revealOnHover", true)).toBe(true);
+    setBuiltinOption("pulso.env-shield", "revealOnHover", false);
+    expect(getBuiltinOption("pulso.env-shield", "revealOnHover", true)).toBe(false);
   });
 
-  it("detecta etiquetas TODO, FIXME, BUG, HACK y NOTE con posición exacta", () => {
-    const code = "// TODO: mejorar\nconst x = 1;\n/* FIXME revisar y BUG: fallo */\n";
-    const matches = findTodoMatches(code);
+  it("detecta etiquetas TODO, FIXME, BUG, HACK, NOTE y etiquetas extra personalizadas", () => {
+    const code = "// TODO: mejorar\nconst x = 1;\n/* FIXME revisar y PERF: optimizar */\n";
+    const matches = findTodoMatches(code, ["PERF"]);
     expect(matches.map((m) => [m.tag, m.line, m.startCol])).toEqual([
       ["TODO", 1, 4],
       ["FIXME", 3, 4],
-      ["BUG", 3, 20],
+      ["PERF", 3, 20],
     ]);
+  });
+
+  it("detecta secretos en archivos .env y genera comandos cURL desde .http", () => {
+    expect(isEnvFilePath("/repo/.env")).toBe(true);
+    expect(isEnvFilePath("C:\\app\\.env.production")).toBe(true);
+    expect(isEnvFilePath("src/app.ts")).toBe(false);
+
+    const envText = '# comentario\nAPI_KEY=sk-secret-123\nEMPTY=\nexport DB_PASS="s3cr3t"\n';
+    const secrets = findEnvSecretMatches(envText);
+    expect(secrets.map((s) => [s.key, s.line])).toEqual([
+      ["API_KEY", 2],
+      ["DB_PASS", 4],
+    ]);
+
+    const curl = toCurlCommand({
+      name: "Crear",
+      method: "POST",
+      url: "https://api.example.com/items",
+      headers: { Authorization: "Bearer tok" },
+      body: '{"ok":true}',
+      startLine: 1,
+      endLine: 4,
+    });
+    expect(curl).toContain('curl -X POST "https://api.example.com/items"');
+    expect(curl).toContain('-H "Authorization: Bearer tok"');
+    expect(curl).toContain(`-d '{"ok":true}'`);
   });
 
   it("detecta colores #hex (3, 6, 8) y rgb()/rgba() en código", () => {
