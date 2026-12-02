@@ -1778,4 +1778,26 @@ export const en: Record<string, string> = {
   "Ver: Alternar modo Zen": "View: Toggle Zen Mode",
   "Modo Zen activado (pulsa Esc dos veces o Ctrl+Alt+Z para salir)": "Zen Mode enabled (press Esc twice or Ctrl+Alt+Z to exit)",
   "Modo Zen desactivado": "Zen Mode disabled",
+  // Fase 7: Nuevas extensiones integradas y ajustes rápidos
+  "Etiquetas extra (separadas por coma)": "Extra tags (comma-separated)",
+  "Escudo de secretos .env": ".env Secret Shield",
+  "Seguridad": "Security",
+  "Difumina automáticamente los valores sensibles en archivos .env para evitar filtrarlos al compartir pantalla.":
+    "Automatically blurs sensitive values in .env files to avoid leaking them when screen-sharing.",
+  "Oculta valores en .env* · revelar al pasar el ratón": "Blurs values in .env* · reveal on hover",
+  "Revelar valor al pasar el ratón": "Reveal value on hover",
+  "Git": "Git",
+  "Git Blame en línea": "Git Inline Blame",
+  "Muestra de forma discreta al final de la línea activa el autor y mensaje del último commit que la modificó.":
+    "Subtly displays the author and summary of the last commit at the end of the active line.",
+  "Autoría inline en la línea del cursor": "Inline authorship on the active line",
+  "Cliente HTTP / REST": "HTTP / REST Client",
+  "Integraciones": "Integrations",
+  "Añade acciones rápidas (Enviar petición y Copiar cURL) y snippets para archivos .http y .rest.":
+    "Adds quick inline actions (Send request & Copy cURL) and snippets for .http and .rest files.",
+  "CodeLens inline · archivos .http / .rest": "Inline CodeLens · .http / .rest files",
+  "Comando cURL copiado al portapapeles": "cURL command copied to clipboard",
+  "Copiar cURL": "Copy cURL",
+  "Ocultar ajustes": "Hide settings",
+  "Ajustes": "Settings",
 };
