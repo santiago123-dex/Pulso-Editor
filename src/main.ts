@@ -80,6 +80,8 @@ import {
   toggleCurrentBreakpoint,
 } from "./debugView";
 import { initExtensions, installExtensionFromFolder, setExtensionsVisible } from "./extView";
+import { renderBreadcrumbs } from "./breadcrumbs";
+import { initZenMode, toggleZenMode } from "./zenMode";
 import { initConflictHelper } from "./conflictHelper";
 import { initInlineCompletions, resetInlineAiBackoff } from "./inlineCompletion";
 import { pickScript } from "./scripts";
@@ -421,6 +423,7 @@ function updateStatus() {
   $("status-eol").textContent = d ? (d.model.getEOL() === "\r\n" ? "CRLF" : "LF") : "";
   $("status-enc").textContent = d ? "UTF-8" : "";
   $("status-wrap").textContent = d ? (state.settings.wordWrap ? t("Ajuste: sí") : t("Ajuste: no")) : "";
+  renderBreadcrumbs(path, ws.root);
   const title = [path ? baseName(path) : "", ws.root ? baseName(ws.root) : "", "Pulso Editor"].filter(Boolean).join(" — ");
   document.title = title;
   setTitleLabel(ws.root ? baseName(ws.root) : "Pulso");
@@ -774,6 +777,13 @@ register(
     run: () => {
       $("app").classList.toggle("no-sidebar");
     },
+  },
+  {
+    id: "view.zen",
+    label: t("Ver: Alternar modo Zen"),
+    key: "Ctrl+Alt+Z",
+    keywords: "zen enfoque concentracion pantalla completa ocultar barras",
+    run: toggleZenMode,
   },
   {
     id: "view.activityCustomize",
@@ -1391,6 +1401,7 @@ initProblems(() => showView("problems"));
 initTestsView();
 initDebug((path, line) => openFile(path, line ? { line } : undefined));
 initExtensions();
+initZenMode();
 initConflictHelper();
 initInlineCompletions();
 initSettingsPage(() => void loadIssues());

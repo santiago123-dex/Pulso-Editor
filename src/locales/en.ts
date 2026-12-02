@@ -1771,4 +1771,11 @@ export const en: Record<string, string> = {
   "Forma del cursor en el editor.": "Shape of the cursor in the editor.",
   "Parpadeo del cursor": "Cursor blinking",
   "Animación del parpadeo del cursor.": "Cursor blinking animation style.",
+  // Breadcrumbs y Modo Zen
+  "Ruta del archivo": "File path",
+  "Copiar ruta relativa ({path})": "Copy relative path ({path})",
+  "Ruta copiada: {path}": "Path copied: {path}",
+  "Ver: Alternar modo Zen": "View: Toggle Zen Mode",
+  "Modo Zen activado (pulsa Esc dos veces o Ctrl+Alt+Z para salir)": "Zen Mode enabled (press Esc twice or Ctrl+Alt+Z to exit)",
+  "Modo Zen desactivado": "Zen Mode disabled",
 };
