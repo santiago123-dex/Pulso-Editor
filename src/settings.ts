@@ -18,6 +18,15 @@ export interface Settings {
   wordWrap: boolean;
   lineNumbers: boolean;
   tabSize: number;
+  insertSpaces: boolean;
+  trimTrailingWhitespace: boolean;
+  insertFinalNewline: boolean;
+  stickyScroll: boolean;
+  bracketPairColorization: boolean;
+  renderIndentGuides: boolean;
+  scrollBeyondLastLine: boolean;
+  cursorStyle: "line" | "block" | "underline";
+  cursorBlinking: "blink" | "smooth" | "phase" | "solid";
   whitespace: boolean;
   smoothCaret: boolean;
   /** "auto" = los colores de código del propio tema; o el id de otro tema para mezclar. */
@@ -62,6 +71,15 @@ export const DEFAULTS: Settings = {
   wordWrap: false,
   lineNumbers: true,
   tabSize: 2,
+  insertSpaces: true,
+  trimTrailingWhitespace: false,
+  insertFinalNewline: false,
+  stickyScroll: true,
+  bracketPairColorization: true,
+  renderIndentGuides: true,
+  scrollBeyondLastLine: true,
+  cursorStyle: "line",
+  cursorBlinking: "smooth",
   whitespace: false,
   smoothCaret: true,
   syntaxTheme: "auto",
@@ -263,10 +281,18 @@ export function editorOptions(s: Settings): monaco.editor.IEditorOptions & monac
     fontSize: s.fontSize,
     fontLigatures: s.ligatures,
     lineHeight: Math.round(s.fontSize * 1.55),
+    tabSize: s.tabSize,
+    insertSpaces: s.insertSpaces,
     minimap: { enabled: s.minimap },
+    stickyScroll: { enabled: s.stickyScroll },
+    bracketPairColorization: { enabled: s.bracketPairColorization },
+    guides: { indentation: s.renderIndentGuides },
+    scrollBeyondLastLine: s.scrollBeyondLastLine,
     wordWrap: s.wordWrap ? "on" : "off",
     lineNumbers: s.lineNumbers ? "on" : "off",
     renderWhitespace: s.whitespace ? "all" : "selection",
+    cursorStyle: s.cursorStyle,
+    cursorBlinking: s.cursorBlinking,
     cursorSmoothCaretAnimation: s.smoothCaret ? "on" : "off",
   };
 }
