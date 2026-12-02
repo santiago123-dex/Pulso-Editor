@@ -63,6 +63,7 @@ import {
 } from "./groups";
 import { fileIcon, loadIconManifest } from "./icons";
 import { closeBoard, openBoard } from "./board";
+import { sendActiveHttpRequest } from "./httpClientView";
 import { closeDiff } from "./diffView";
 import { closePreview, openPreviewFor } from "./preview";
 import { isOnboardingDone, openOnboarding, shouldShowOnboarding } from "./onboarding";
@@ -976,6 +977,19 @@ register(
     label: t("Issues: Abrir el tablero kanban"),
     keywords: "kanban tablero board issues github",
     run: () => void openBoard(),
+  },
+  {
+    id: "view.localBoard",
+    label: t("Issues: Abrir el tablero kanban local"),
+    keywords: "kanban tablero local offline board.json tareas",
+    run: () => void openBoard("local"),
+  },
+  {
+    id: "http.send",
+    label: t("HTTP: Enviar petición bajo el cursor"),
+    key: "Ctrl+Alt+R",
+    keywords: "http rest request api fetch enviar peticion",
+    run: () => void sendActiveHttpRequest(),
   },
   {
     id: "view.preview",
