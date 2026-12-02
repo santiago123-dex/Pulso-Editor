@@ -1,6 +1,7 @@
 import { t as tr } from "./i18n";
 import * as monaco from "monaco-editor";
 import { invoke } from "@tauri-apps/api/core";
+import { setConflictDiffOpener } from "./docs";
 import { openFile } from "./groups";
 import type { DiffHunk } from "./gitHunksModel";
 import { setStatus } from "./ui";
@@ -225,3 +226,5 @@ export async function openDiff(t: DiffTarget, onHunkApplied?: () => void | Promi
     load: () => invoke<Sources>("git_diff_sources", { root: t.root, path: t.path, orig: t.orig, staged: t.staged }),
   });
 }
+
+setConflictDiffOpener(openDiffRequest);
