@@ -11,12 +11,7 @@ import {
   type ExtensionManifest,
   type InstalledExtension,
 } from "./extModel";
-import {
-  BUILTIN_EXTENSIONS,
-  filterBuiltins,
-  loadBuiltinState,
-  setBuiltinEnabled,
-} from "./extBuiltins";
+import { BUILTIN_EXTENSIONS, filterBuiltins, loadBuiltinState, setBuiltinEnabled } from "./extBuiltins";
 import { syncBuiltinExtensionsRuntime } from "./extRuntime";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
@@ -79,12 +74,7 @@ function renderBuiltins(list: HTMLElement) {
     toggleBtn.onclick = () => {
       setBuiltinEnabled(ext.id, !enabled);
       syncBuiltinExtensionsRuntime();
-      setStatus(
-        !enabled
-          ? t("Extensión «{name}» activada.", { name })
-          : t("Extensión «{name}» desactivada.", { name }),
-        3000,
-      );
+      setStatus(!enabled ? t("Extensión «{name}» activada.", { name }) : t("Extensión «{name}» desactivada.", { name }), 3000);
       renderExtensions();
     };
     actions.append(toggleBtn);

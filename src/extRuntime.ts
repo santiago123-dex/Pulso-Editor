@@ -21,7 +21,8 @@ export interface ParsedColorMatch {
 }
 
 const TODO_RE = /\b(TODO|FIXME|BUG|HACK|NOTE)\b(?=:|\s|\(|$)/g;
-const COLOR_RE = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b|rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(0|1|0?\.\d+))?\s*\)/g;
+const COLOR_RE =
+  /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b|rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(0|1|0?\.\d+))?\s*\)/g;
 
 /** Función pura para detectar etiquetas TODO/FIXME/BUG/HACK/NOTE en líneas de código. */
 export function findTodoMatches(text: string): TodoMatch[] {
@@ -184,7 +185,12 @@ function activateBuiltin(ext: BuiltinExtension) {
     for (const [id, theme] of Object.entries(ext.themes)) {
       THEMES[id] = theme;
     }
-  } else if (ext.kind === "snippets" && ext.languages && ext.snippets && typeof monaco?.languages?.registerCompletionItemProvider === "function") {
+  } else if (
+    ext.kind === "snippets" &&
+    ext.languages &&
+    ext.snippets &&
+    typeof monaco?.languages?.registerCompletionItemProvider === "function"
+  ) {
     const snippets = ext.snippets;
     for (const lang of ext.languages) {
       disposables.push(

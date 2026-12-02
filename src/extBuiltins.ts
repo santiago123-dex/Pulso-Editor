@@ -149,8 +149,7 @@ export const BUILTIN_EXTENSIONS: readonly BuiltinExtension[] = [
     name: () => t("Snippets: TypeScript y React"),
     version: "1.0.0",
     category: () => t("Fragmentos"),
-    description: () =>
-      t("Atajos rápidos para componentes React, hooks, funciones asíncronas, interfaces y bloques try/catch."),
+    description: () => t("Atajos rápidos para componentes React, hooks, funciones asíncronas, interfaces y bloques try/catch."),
     summary: () => t("8 fragmentos · TS / TSX / JS / JSX"),
     defaultEnabled: true,
     kind: "snippets",
@@ -196,7 +195,7 @@ export const BUILTIN_EXTENSIONS: readonly BuiltinExtension[] = [
         prefix: "clg",
         label: "console.log",
         description: "Imprime un valor etiquetado en consola",
-        body: "console.log(\"${1:label}:\", ${2:value});$0",
+        body: 'console.log("${1:label}:", ${2:value});$0',
       },
       {
         prefix: "prom",
@@ -211,8 +210,7 @@ export const BUILTIN_EXTENSIONS: readonly BuiltinExtension[] = [
     name: () => t("Snippets: Rust y Python"),
     version: "1.0.0",
     category: () => t("Fragmentos"),
-    description: () =>
-      t("Plantillas esenciales para funciones, structs, tests unitarios en Rust y clases/scripts en Python."),
+    description: () => t("Plantillas esenciales para funciones, structs, tests unitarios en Rust y clases/scripts en Python."),
     summary: () => t("8 fragmentos · Rust / Python"),
     defaultEnabled: true,
     kind: "snippets",
@@ -246,7 +244,7 @@ export const BUILTIN_EXTENSIONS: readonly BuiltinExtension[] = [
         prefix: "pdef",
         label: "Python def",
         description: "Función en Python con tipos",
-        body: "def ${1:name}(${2:arg: str}) -> ${3:None}:\n    \"\"\"${4:Descripción.}\"\"\"\n    ${0:pass}",
+        body: 'def ${1:name}(${2:arg: str}) -> ${3:None}:\n    """${4:Descripción.}"""\n    ${0:pass}',
       },
       {
         prefix: "pcls",
@@ -258,7 +256,7 @@ export const BUILTIN_EXTENSIONS: readonly BuiltinExtension[] = [
         prefix: "ifmain",
         label: "Python __main__",
         description: "Punto de entrada de script Python",
-        body: "if __name__ == \"__main__\":\n    ${0:main()}",
+        body: 'if __name__ == "__main__":\n    ${0:main()}',
       },
       {
         prefix: "ptry",
@@ -273,8 +271,7 @@ export const BUILTIN_EXTENSIONS: readonly BuiltinExtension[] = [
     name: () => t("Snippets: HTML, CSS y Markdown"),
     version: "1.0.0",
     category: () => t("Fragmentos"),
-    description: () =>
-      t("Estructura HTML5, contenedores Flex/Grid en CSS y tablas o alertas en Markdown."),
+    description: () => t("Estructura HTML5, contenedores Flex/Grid en CSS y tablas o alertas en Markdown."),
     summary: () => t("6 fragmentos · HTML / CSS / MD"),
     defaultEnabled: true,
     kind: "snippets",
@@ -284,7 +281,7 @@ export const BUILTIN_EXTENSIONS: readonly BuiltinExtension[] = [
         prefix: "html5",
         label: "HTML5 boilerplate",
         description: "Documento HTML5 limpio y responsivo",
-        body: "<!doctype html>\n<html lang=\"es\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>${1:Pulso}</title>\n  </head>\n  <body>\n    ${0}\n  </body>\n</html>",
+        body: '<!doctype html>\n<html lang="es">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${1:Pulso}</title>\n  </head>\n  <body>\n    ${0}\n  </body>\n</html>',
       },
       {
         prefix: "flexc",

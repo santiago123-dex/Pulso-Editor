@@ -1,12 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  BUILTIN_EXTENSIONS,
-  EXTRA_THEMES,
-  filterBuiltins,
-  isBuiltinEnabled,
-  loadBuiltinState,
-  setBuiltinEnabled,
-} from "./extBuiltins";
+import { BUILTIN_EXTENSIONS, EXTRA_THEMES, filterBuiltins, isBuiltinEnabled, loadBuiltinState, setBuiltinEnabled } from "./extBuiltins";
 import { findColorMatches, findTodoMatches, syncBuiltinExtensionsRuntime } from "./extRuntime";
 import { THEMES } from "./themes";
 
