@@ -87,6 +87,29 @@ export function moveLocalTask(board: LocalBoard, id: number, to: Column): LocalB
   };
 }
 
+export function updateLocalTask(
+  board: LocalBoard,
+  id: number,
+  patch: { title?: string; body?: string; labels?: string[]; column?: Column },
+): LocalBoard {
+  const now = new Date().toISOString();
+  return {
+    ...board,
+    tasks: board.tasks.map((task) => {
+      if (task.id !== id) return task;
+      const title = patch.title !== undefined ? patch.title.trim() || task.title : task.title;
+      return {
+        ...task,
+        title,
+        body: patch.body !== undefined ? patch.body : task.body,
+        labels: patch.labels !== undefined ? patch.labels.map((l) => l.trim()).filter(Boolean) : task.labels,
+        column: patch.column ?? task.column,
+        updatedAt: now,
+      };
+    }),
+  };
+}
+
 export function deleteLocalTask(board: LocalBoard, id: number): LocalBoard {
   return {
     ...board,
