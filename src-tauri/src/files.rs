@@ -34,24 +34,6 @@ pub(crate) fn list_dir_sync(path: String) -> Result<Vec<Entry>, String> {
     Ok(entries)
 }
 
-/// Recorre todos los archivos bajo `root`; `f` devuelve false para detener.
-pub(crate) fn walk(root: &str, mut f: impl FnMut(PathBuf) -> bool) {
-    let mut stack = vec![PathBuf::from(root)];
-    while let Some(dir) = stack.pop() {
-        let Ok(rd) = fs::read_dir(&dir) else { continue };
-        for e in rd.flatten() {
-            let Ok(ft) = e.file_type() else { continue };
-            if ft.is_dir() {
-                if !SKIP_DIRS.contains(&e.file_name().to_string_lossy().as_ref()) {
-                    stack.push(e.path());
-                }
-            } else if !f(e.path()) {
-                return;
-            }
-        }
-    }
-}
-
 /// Lista recursivamente todos los archivos de `path` (para abrir archivo rápido).
 #[tauri::command]
 pub(crate) async fn list_files(guard: tauri::State<'_, fsguard::WorkspaceGuard>, path: String) -> Result<Vec<String>, String> {

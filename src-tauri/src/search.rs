@@ -132,6 +132,16 @@ pub(crate) fn search_files_sync(
                     None => return ignore::WalkState::Continue,
                 },
             };
+            // Prefiltro sobre el buffer completo en búsquedas literales: evita dividir en líneas y ejecutar el motor regex línea a línea en archivos sin coincidencias.
+            if !use_regex {
+                if case_sensitive {
+                    if !text.contains(&query) {
+                        return ignore::WalkState::Continue;
+                    }
+                } else if !re.is_match(text) {
+                    return ignore::WalkState::Continue;
+                }
+            }
             let mut local: Vec<Match> = Vec::new();
             for (i, line) in text.lines().enumerate() {
                 for m in re.find_iter(line) {

@@ -6,6 +6,20 @@ import { state } from "./settings";
 import { setStatus, showDialog } from "./ui";
 import { baseName, fileKey, norm } from "./util";
 
+export type ConflictDiffOpener = (req: {
+  title: string;
+  sub: string;
+  path: string;
+  openPath: string;
+  load: () => Promise<{ original: string; modified: string; binary: boolean }>;
+}) => Promise<void>;
+
+let conflictDiffOpener: ConflictDiffOpener | null = null;
+/** Registra el visor de diferencias sin introducir una dependencia circular con diffView. */
+export function setConflictDiffOpener(fn: ConflictDiffOpener): void {
+  conflictDiffOpener = fn;
+}
+
 /** Un archivo abierto. Su modelo se comparte entre todos los grupos de editores. */
 export interface Doc {
   path: string;
@@ -270,8 +284,7 @@ async function resolveConflict(d: Doc): Promise<boolean> {
     });
     if (r === "diff") {
       const disk = await invoke<string>("read_file", { path: d.path });
-      const { openDiffRequest } = await import("./diffView");
-      await openDiffRequest({
+      await conflictDiffOpener?.({
         title: t("{file} (conflicto)", { file: baseName(d.path) }),
         sub: t("Disco (externo) ↔ Editor (tus cambios sin guardar)"),
         path: d.path,
@@ -381,8 +394,7 @@ export async function checkExternal() {
       });
       if (r === "diff") {
         const disk = await invoke<string>("read_file", { path: d.path });
-        const { openDiffRequest } = await import("./diffView");
-        await openDiffRequest({
+        await conflictDiffOpener?.({
           title: t("{file} (conflicto)", { file: baseName(d.path) }),
           sub: t("Disco (externo) ↔ Editor (tus cambios sin guardar)"),
           path: d.path,

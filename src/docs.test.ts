@@ -111,6 +111,7 @@ import {
   restoreFromBackup,
   saveDoc,
   setBeforeSave,
+  setConflictDiffOpener,
 } from "./docs";
 
 const P = "C:/proyecto/a.ts";
@@ -231,12 +232,13 @@ describe("guardar", () => {
   });
 
   it("ante un conflicto y 'Ver diferencias' abre el visor comparando disco contra editor", async () => {
+    const { openDiffRequest } = await import("./diffView");
+    setConflictDiffOpener(openDiffRequest);
     const d = await loadDoc(P);
     edit(P, "mio");
     externalWrite(P, "externo");
     h.dialog.answers = ["diff"];
     expect(await saveDoc(d)).toBe(false);
-    const { openDiffRequest } = await import("./diffView");
     expect(openDiffRequest).toHaveBeenCalledTimes(1);
     const req = vi.mocked(openDiffRequest).mock.calls[0][0];
     expect(await req.load()).toEqual({ original: "externo", modified: "mio", binary: false });
