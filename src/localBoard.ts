@@ -59,13 +59,7 @@ export function serializeLocalBoard(board: LocalBoard): string {
   return JSON.stringify(board, null, 2);
 }
 
-export function addLocalTask(
-  board: LocalBoard,
-  title: string,
-  column: Column = "todo",
-  labels: string[] = [],
-  body = "",
-): LocalBoard {
+export function addLocalTask(board: LocalBoard, title: string, column: Column = "todo", labels: string[] = [], body = ""): LocalBoard {
   const cleanTitle = title.trim();
   if (!cleanTitle) return board;
   const now = new Date().toISOString();
