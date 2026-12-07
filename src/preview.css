@@ -47,3 +47,39 @@ h4.prev-h { font-size: 14px; color: var(--muted); }
 .prev-code { margin: 0 0 1em; padding: 12px 14px; border-radius: 8px; background: var(--sidebar); border: 1px solid var(--border); overflow-x: auto; font: 12.5px/1.55 var(--mono); }
 .prev-code-lang { font: 10.5px var(--mono); color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
 .prev-link { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Visores adicionales: Audio, PDF, CSV y Hex */
+.prev-media-body { display: flex; align-items: center; justify-content: center; padding: 32px; }
+.prev-audio-card {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 24px 28px; border-radius: 10px;
+  background: var(--sidebar); border: 1px solid var(--border); min-width: min(420px, 90%);
+}
+.prev-audio-title { font-size: 14px; font-weight: 600; color: var(--fg); }
+.prev-audio { width: 100%; }
+
+.prev-pdf-body { padding: 0; overflow: hidden; display: flex; }
+.prev-pdf-frame { width: 100%; height: 100%; border: 0; background: #1e1e1e; }
+
+.prev-csv-filter {
+  height: 24px; padding: 0 8px; border-radius: 5px; width: 160px;
+  background: var(--editor); color: var(--fg); border: 1px solid var(--border);
+  font-size: 11.5px; outline: none;
+}
+.prev-csv-filter:focus { border-color: var(--accent); }
+.prev-csv-body { padding: 12px 16px; }
+.prev-csv-table {
+  width: 100%; border-collapse: collapse; font: 12px/1.45 var(--mono); color: var(--fg);
+}
+.prev-csv-table th, .prev-csv-table td {
+  padding: 5px 10px; border: 1px solid var(--border); text-align: left; white-space: nowrap;
+}
+.prev-csv-table th {
+  position: sticky; top: 0; background: var(--sidebar); cursor: pointer; user-select: none; font-weight: 600;
+}
+.prev-csv-table tr:nth-child(even) td { background: color-mix(in srgb, var(--sidebar) 45%, transparent); }
+
+.prev-hex-body { padding: 14px 18px; }
+.prev-hex {
+  margin: 0; font: 12px/1.6 var(--mono); color: var(--fg); user-select: text; white-space: pre;
+}

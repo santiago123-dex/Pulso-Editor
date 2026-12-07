@@ -95,6 +95,58 @@ pub(crate) fn image_mime_for(path: &Path) -> Option<&'static str> {
     }
 }
 
+pub(crate) fn media_mime_for(path: &Path) -> &'static str {
+    if let Some(m) = image_mime_for(path) {
+        return m;
+    }
+    match path.extension().and_then(|e| e.to_str()).map(|s| s.to_ascii_lowercase()).as_deref() {
+        Some("pdf") => "application/pdf",
+        Some("mp3") => "audio/mpeg",
+        Some("wav") => "audio/wav",
+        Some("ogg") => "audio/ogg",
+        Some("flac") => "audio/flac",
+        Some("m4a") => "audio/mp4",
+        _ => "application/octet-stream",
+    }
+}
+
+#[derive(Serialize)]
+pub(crate) struct FileBytesChunk {
+    pub(crate) base64: String,
+    pub(crate) total_bytes: u64,
+    pub(crate) offset: u64,
+    pub(crate) length: usize,
+    pub(crate) mime: String,
+}
+
+#[tauri::command]
+pub(crate) async fn read_file_bytes(
+    guard: tauri::State<'_, fsguard::WorkspaceGuard>,
+    path: String,
+    offset: Option<u64>,
+    max_bytes: Option<usize>,
+) -> Result<FileBytesChunk, String> {
+    use base64::Engine;
+    use std::io::{Read, Seek, SeekFrom};
+    let safe = guard.ensure_read(&path)?;
+    let mime = media_mime_for(&safe).to_string();
+    let off = offset.unwrap_or(0);
+    let limit = max_bytes.unwrap_or(65_536).min(15 * 1024 * 1024);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut f = fs::File::open(&safe).map_err(|e| e.to_string())?;
+        let total_bytes = f.metadata().map_err(|e| e.to_string())?.len();
+        let clamped_off = off.min(total_bytes);
+        f.seek(SeekFrom::Start(clamped_off)).map_err(|e| e.to_string())?;
+        let mut buf = Vec::with_capacity(limit.min((total_bytes - clamped_off) as usize));
+        f.take(limit as u64).read_to_end(&mut buf).map_err(|e| e.to_string())?;
+        let length = buf.len();
+        Ok(FileBytesChunk { base64: base64::engine::general_purpose::STANDARD.encode(&buf), total_bytes, offset: clamped_off, length, mime })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub(crate) async fn read_image_file(guard: tauri::State<'_, fsguard::WorkspaceGuard>, path: String) -> Result<ImagePreview, String> {
     use base64::Engine;

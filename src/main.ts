@@ -64,10 +64,11 @@ import {
 import { fileIcon, loadIconManifest } from "./icons";
 import { closeBoard, openBoard } from "./board";
 import { maybeShowChangelog, openChangelogModal } from "./changelogModal";
+import { detectDocEncoding, encodingLabel, getDocEncoding, openEncodingPicker } from "./encodingPicker";
 import { sendActiveHttpRequest } from "./httpClientView";
 import { initNotificationsUI, toggleNotificationsPopover } from "./notifications";
 import { closeDiff } from "./diffView";
-import { closePreview, openPreviewFor } from "./preview";
+import { closePreview, openHexPreview, openPreviewFor } from "./preview";
 import { openWebPreview } from "./webPreview";
 import { isOnboardingDone, openOnboarding, shouldShowOnboarding } from "./onboarding";
 import { initIssues, loadIssues } from "./issues";
@@ -425,7 +426,16 @@ function updateStatus() {
   $("status-indent").textContent = d ? t("Espacios: {size}", { size: d.model.getOptions().tabSize }) : "";
   $("status-lang").textContent = d ? d.model.getLanguageId() : "";
   $("status-eol").textContent = d ? (d.model.getEOL() === "\r\n" ? "CRLF" : "LF") : "";
-  $("status-enc").textContent = d ? "UTF-8" : "";
+  if (d && path) {
+    $("status-enc").textContent = encodingLabel(getDocEncoding(path));
+    if (inTauri) {
+      void detectDocEncoding(path, (enc) => {
+        if (activePath() === path) $("status-enc").textContent = encodingLabel(enc);
+      });
+    }
+  } else {
+    $("status-enc").textContent = "";
+  }
   $("status-wrap").textContent = d ? (state.settings.wordWrap ? t("Ajuste: sí") : t("Ajuste: no")) : "";
   renderBreadcrumbs(path, ws.root);
   const title = [path ? baseName(path) : "", ws.root ? baseName(ws.root) : "", "Pulso Editor"].filter(Boolean).join(" — ");
@@ -457,6 +467,17 @@ $("status-lsp").onclick = async () => {
   if (r === "restart" && ws.root) setLspWorkspace(ws.root);
 };
 $("status-wrap").onclick = () => commands.find((c) => c.id === "pref.wrap")?.run();
+$("status-enc").onclick = () => {
+  const p = activePath();
+  if (p) void openEncodingPicker(p, updateStatus);
+};
+$("status-enc").onkeydown = (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    const p = activePath();
+    if (p) void openEncodingPicker(p, updateStatus);
+  }
+};
 $("status-eol").onclick = () => {
   const p = activePath();
   const d = p ? docs.get(p) : undefined;
@@ -1010,11 +1031,29 @@ register(
         .then((v) => openChangelogModal(v || "0.2.3")),
   },
   {
+    id: "file.encoding",
+    label: t("Archivo: Cambiar codificación…"),
+    keywords: "encoding codificacion utf8 utf16 latin1 windows1252 bom",
+    run: () => {
+      const p = activePath();
+      if (p) void openEncodingPicker(p, updateStatus);
+    },
+  },
+  {
     id: "view.preview",
     label: t("Ver: Vista previa de Markdown o imagen"),
     key: "Ctrl+Shift+V",
-    keywords: "preview vista previa markdown imagen svg png",
+    keywords: "preview vista previa markdown imagen svg png pdf audio csv hex",
     run: () => void openPreviewFor(activePath()),
+  },
+  {
+    id: "view.hex",
+    label: t("Ver: Abrir visor hexadecimal (Hex)"),
+    keywords: "hex binario bytes dump preview visor",
+    run: () => {
+      const p = activePath();
+      if (p) void openHexPreview(p);
+    },
   },
   {
     id: "view.webPreview",
