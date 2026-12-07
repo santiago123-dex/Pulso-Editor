@@ -1822,6 +1822,20 @@ export const en: Record<string, string> = {
   "Breadcrumbs, Modo Zen y Centro de Notificaciones": "Breadcrumbs, Zen Mode & Notification Center",
   "Navegación rápida por ruta de archivo, modo sin distracciones (Ctrl+Alt+Z) e historial persistente de notificaciones en la barra de estado.":
     "Quick file-path navigation, distraction-free mode (Ctrl+Alt+Z), and persistent notification history in the status bar.",
+  // Tarea 2: Codificación de archivos
+  "Cambiar la codificación": "Change encoding",
+  "Elige la codificación para este archivo:": "Choose the encoding for this file:",
+  "Codificación del archivo ({enc})": "File encoding ({enc})",
+  "Puedes reinterpretar los bytes del disco con otra codificación o guardar el archivo convertido.":
+    "You can reinterpret the bytes on disk with another encoding or save the file converted.",
+  "Reabrir con codificación…": "Reopen with encoding…",
+  "Guardar con codificación…": "Save with encoding…",
+  "Reabrir con codificación": "Reopen with encoding",
+  "Guardar con codificación": "Save with encoding",
+  "Archivo reabierto como {enc}": "File reopened as {enc}",
+  "Archivo guardado como {enc}": "File saved as {enc}",
+  "Error de codificación: {error}": "Encoding error: {error}",
+  "Archivo: Cambiar codificación…": "File: Change encoding…",
   // Tablero local y Cliente HTTP
   "Tablero local": "Local board",
   "Usar tablero local guardado en .pulso/board.json (sin conexión)": "Use local board stored in .pulso/board.json (offline)",
