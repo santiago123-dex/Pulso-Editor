@@ -10,7 +10,16 @@ export interface BuiltinSnippet {
   description: string;
 }
 
-export type BuiltinFeatureKind = "snippets" | "themes" | "todo-highlighter" | "color-preview";
+export type BuiltinFeatureKind =
+  "snippets" | "themes" | "todo-highlighter" | "color-preview" | "env-shield" | "git-blame-lens" | "http-runner";
+
+export interface BuiltinOption {
+  key: string;
+  label: () => string;
+  type: "boolean" | "text";
+  defaultValue: boolean | string;
+  placeholder?: string;
+}
 
 export interface BuiltinExtension {
   id: string;
@@ -24,9 +33,11 @@ export interface BuiltinExtension {
   languages?: string[];
   snippets?: BuiltinSnippet[];
   themes?: Record<string, Theme>;
+  options?: BuiltinOption[];
 }
 
 const STORAGE_KEY = "pulso.builtinExtensions";
+const OPTIONS_KEY = "pulso.builtinExtOptions";
 
 export const EXTRA_THEMES: Record<string, Theme> = {
   "catppuccin-mocha": {
@@ -337,6 +348,15 @@ export const BUILTIN_EXTENSIONS: readonly BuiltinExtension[] = [
     summary: () => t("Decoraciones en vivo en el editor"),
     defaultEnabled: true,
     kind: "todo-highlighter",
+    options: [
+      {
+        key: "extraTags",
+        label: () => t("Etiquetas extra (separadas por coma)"),
+        type: "text",
+        defaultValue: "",
+        placeholder: "PERF, REVIEW, SECURITY",
+      },
+    ],
   },
   {
     id: "pulso.color-preview",
@@ -348,6 +368,44 @@ export const BUILTIN_EXTENSIONS: readonly BuiltinExtension[] = [
     summary: () => t("Selector de color inline · CSS / TS / JSON"),
     defaultEnabled: true,
     kind: "color-preview",
+  },
+  {
+    id: "pulso.env-shield",
+    name: () => t("Escudo de secretos .env"),
+    version: "1.0.0",
+    category: () => t("Seguridad"),
+    description: () => t("Difumina automáticamente los valores sensibles en archivos .env para evitar filtrarlos al compartir pantalla."),
+    summary: () => t("Oculta valores en .env* · revelar al pasar el ratón"),
+    defaultEnabled: true,
+    kind: "env-shield",
+    options: [
+      {
+        key: "revealOnHover",
+        label: () => t("Revelar valor al pasar el ratón"),
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+  },
+  {
+    id: "pulso.git-blame-lens",
+    name: () => t("Git Blame en línea"),
+    version: "1.0.0",
+    category: () => t("Git"),
+    description: () => t("Muestra de forma discreta al final de la línea activa el autor y mensaje del último commit que la modificó."),
+    summary: () => t("Autoría inline en la línea del cursor"),
+    defaultEnabled: false,
+    kind: "git-blame-lens",
+  },
+  {
+    id: "pulso.http-runner",
+    name: () => t("Cliente HTTP / REST"),
+    version: "1.0.0",
+    category: () => t("Integraciones"),
+    description: () => t("Añade acciones rápidas (Enviar petición y Copiar cURL) y snippets para archivos .http y .rest."),
+    summary: () => t("CodeLens inline · archivos .http / .rest"),
+    defaultEnabled: true,
+    kind: "http-runner",
   },
 ];
 
@@ -369,6 +427,22 @@ export function setBuiltinEnabled(id: string, enabled: boolean): Record<string, 
   next[id] = enabled;
   writeJsonStorage(STORAGE_KEY, next);
   return next;
+}
+
+export function loadBuiltinOptions(): Record<string, Record<string, boolean | string>> {
+  return readJsonStorage<Record<string, Record<string, boolean | string>>>(OPTIONS_KEY, {});
+}
+
+export function getBuiltinOption<T extends boolean | string>(extId: string, key: string, fallback: T): T {
+  const all = loadBuiltinOptions();
+  const val = all[extId]?.[key];
+  return typeof val === typeof fallback ? (val as T) : fallback;
+}
+
+export function setBuiltinOption(extId: string, key: string, value: boolean | string): void {
+  const all = loadBuiltinOptions();
+  all[extId] = { ...(all[extId] ?? {}), [key]: value };
+  writeJsonStorage(OPTIONS_KEY, all);
 }
 
 export function filterBuiltins(query: string): BuiltinExtension[] {

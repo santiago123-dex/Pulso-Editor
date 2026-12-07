@@ -11,7 +11,7 @@ import {
   type ExtensionManifest,
   type InstalledExtension,
 } from "./extModel";
-import { BUILTIN_EXTENSIONS, filterBuiltins, loadBuiltinState, setBuiltinEnabled } from "./extBuiltins";
+import { BUILTIN_EXTENSIONS, filterBuiltins, getBuiltinOption, loadBuiltinState, setBuiltinEnabled, setBuiltinOption } from "./extBuiltins";
 import { syncBuiltinExtensionsRuntime } from "./extRuntime";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
@@ -26,6 +26,7 @@ type ExtTab = "builtin" | "installed";
 let extensions: InstalledExtension[] = [];
 let query = "";
 let activeTab: ExtTab = "builtin";
+const expandedOpts = new Set<string>();
 
 function updateTabButtons() {
   const bBtn = document.getElementById("ext-tab-builtin");
@@ -78,7 +79,48 @@ function renderBuiltins(list: HTMLElement) {
       renderExtensions();
     };
     actions.append(toggleBtn);
+    if (enabled && ext.options?.length) {
+      const optsBtn = h("button", "", expandedOpts.has(ext.id) ? t("Ocultar ajustes") : t("Ajustes"));
+      optsBtn.type = "button";
+      optsBtn.onclick = () => {
+        if (expandedOpts.has(ext.id)) expandedOpts.delete(ext.id);
+        else expandedOpts.add(ext.id);
+        renderExtensions();
+      };
+      actions.append(optsBtn);
+    }
     card.append(actions);
+
+    if (enabled && ext.options?.length && expandedOpts.has(ext.id)) {
+      const panel = h("div", "ext-opts");
+      for (const opt of ext.options) {
+        const row = h("label", "ext-opt-row");
+        if (opt.type === "boolean") {
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = getBuiltinOption(ext.id, opt.key, Boolean(opt.defaultValue));
+          cb.onchange = () => {
+            setBuiltinOption(ext.id, opt.key, cb.checked);
+            syncBuiltinExtensionsRuntime();
+          };
+          row.append(cb, h("span", "", opt.label()));
+        } else {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "ext-opt-input";
+          inp.value = getBuiltinOption(ext.id, opt.key, String(opt.defaultValue));
+          if (opt.placeholder) inp.placeholder = opt.placeholder;
+          inp.onchange = () => {
+            setBuiltinOption(ext.id, opt.key, inp.value.trim());
+            syncBuiltinExtensionsRuntime();
+          };
+          row.classList.add("col");
+          row.append(h("span", "", opt.label()), inp);
+        }
+        panel.append(row);
+      }
+      card.append(panel);
+    }
     list.append(card);
   }
 }

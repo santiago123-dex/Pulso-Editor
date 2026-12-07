@@ -102,6 +102,15 @@ export function blameEnabled() {
   return enabled;
 }
 
+export function setBlameEnabled(next: boolean) {
+  if (enabled === next) return;
+  enabled = next;
+  writeStorage(KEY, enabled ? "1" : "0");
+  if (typeof monaco?.editor?.getEditors !== "function") return;
+  if (!enabled) for (const ed of monaco.editor.getEditors()) clear(ed);
+  else refreshAll();
+}
+
 /** «Git: Alternar culpa en línea». */
 export function toggleBlame() {
   enabled = !enabled;
