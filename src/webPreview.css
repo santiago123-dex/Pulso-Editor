@@ -1,0 +1,71 @@
+/* ---------- Live Browser Preview (localhost) ---------- */
+.webprev-head {
+  gap: 6px;
+}
+.webprev-url {
+  flex: 1;
+  min-width: 140px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--editor);
+  color: var(--fg);
+  font: 12px var(--mono);
+  outline: none;
+}
+.webprev-url:focus {
+  border-color: var(--accent);
+}
+.webprev-head .diff-btn.active {
+  border-color: var(--accent);
+  color: var(--fg);
+}
+.webprev-ports {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+}
+.webprev-chip {
+  border: 1px solid var(--border);
+  background: var(--editor);
+  color: var(--fg);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font: 11px var(--mono);
+  cursor: pointer;
+}
+.webprev-chip:hover {
+  border-color: var(--accent);
+}
+.webprev-body {
+  display: flex;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg) 70%, var(--sidebar));
+  overflow: auto;
+}
+.webprev-stage {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  transition: width 160ms ease;
+}
+.webprev-stage.framed {
+  margin: 12px auto;
+  height: calc(100% - 24px);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+.webprev-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #ffffff;
+}

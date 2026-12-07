@@ -69,6 +69,7 @@ import { sendActiveHttpRequest } from "./httpClientView";
 import { initNotificationsUI, toggleNotificationsPopover } from "./notifications";
 import { closeDiff } from "./diffView";
 import { closePreview, openHexPreview, openPreviewFor } from "./preview";
+import { openWebPreview } from "./webPreview";
 import { isOnboardingDone, openOnboarding, shouldShowOnboarding } from "./onboarding";
 import { initIssues, loadIssues } from "./issues";
 import { initProblems, resetProjectProblems, runProjectProblemsCheck, setProblemsVisible } from "./problems";
@@ -1053,6 +1054,12 @@ register(
       const p = activePath();
       if (p) void openHexPreview(p);
     },
+  },
+  {
+    id: "view.webPreview",
+    label: t("Ver: Vista previa web (localhost)"),
+    keywords: "browser navegador web localhost preview 5173 3000 live",
+    run: () => openWebPreview(),
   },
   { id: "view.settings", label: t("Ver: Configuración"), key: "Ctrl+,", run: () => showView("settings") },
   { id: "view.zoomIn", label: t("Ver: Aumentar la fuente"), key: "Ctrl+=", run: zoom(1) },

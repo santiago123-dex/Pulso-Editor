@@ -1820,6 +1820,20 @@ export const en: Record<string, string> = {
   "Breadcrumbs, Modo Zen y Centro de Notificaciones": "Breadcrumbs, Zen Mode & Notification Center",
   "Navegación rápida por ruta de archivo, modo sin distracciones (Ctrl+Alt+Z) e historial persistente de notificaciones en la barra de estado.":
     "Quick file-path navigation, distraction-free mode (Ctrl+Alt+Z), and persistent notification history in the status bar.",
+  // Tarea 2: Codificación de archivos
+  "Cambiar la codificación": "Change encoding",
+  "Elige la codificación para este archivo:": "Choose the encoding for this file:",
+  "Codificación del archivo ({enc})": "File encoding ({enc})",
+  "Puedes reinterpretar los bytes del disco con otra codificación o guardar el archivo convertido.":
+    "You can reinterpret the bytes on disk with another encoding or save the file converted.",
+  "Reabrir con codificación…": "Reopen with encoding…",
+  "Guardar con codificación…": "Save with encoding…",
+  "Reabrir con codificación": "Reopen with encoding",
+  "Guardar con codificación": "Save with encoding",
+  "Archivo reabierto como {enc}": "File reopened as {enc}",
+  "Archivo guardado como {enc}": "File saved as {enc}",
+  "Error de codificación: {error}": "Encoding error: {error}",
+  "Archivo: Cambiar codificación…": "File: Change encoding…",
   // Tarea 3: Visores nativos (SVG, Audio, PDF, CSV, Hex)
   "Ver código": "View code",
   "Cargando audio…": "Loading audio…",
@@ -1832,6 +1846,17 @@ export const en: Record<string, string> = {
   "No se pudo leer el archivo binario: {error}": "Could not read binary file: {error}",
   "Abre un archivo para previsualizar": "Open a file to preview",
   "Ver: Abrir visor hexadecimal (Hex)": "View: Open hexadecimal viewer (Hex)",
+  // Tarea 4: Live Browser Preview (localhost)
+  "URL local (localhost)": "Local URL (localhost)",
+  "Recargar vista previa": "Reload preview",
+  "Escritorio": "Desktop",
+  "Abrir fuera": "Open externally",
+  "Abrir en el navegador del sistema": "Open in system browser",
+  "Puertos rápidos:": "Quick ports:",
+  "Vista previa web (localhost)": "Web preview (localhost)",
+  "Solo se permiten direcciones locales (http://localhost o http://127.0.0.1)":
+    "Only local addresses are allowed (http://localhost or http://127.0.0.1)",
+  "Ver: Vista previa web (localhost)": "View: Web preview (localhost)",
   // Tablero local y Cliente HTTP
   "Tablero local": "Local board",
   "Usar tablero local guardado en .pulso/board.json (sin conexión)": "Use local board stored in .pulso/board.json (offline)",
