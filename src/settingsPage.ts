@@ -1,4 +1,6 @@
 import { commands } from "./commands";
+import { BUILTIN_EXTENSIONS, loadBuiltinState, setBuiltinEnabled } from "./extBuiltins";
+import { syncBuiltinExtensionsRuntime } from "./extRuntime";
 import { t } from "./i18n";
 import { disconnectGithub, getAccount, hasToken, refreshAccount, setToken } from "./github";
 import { connectFlow } from "./githubConnect";
@@ -45,6 +47,10 @@ const ICONS: Record<string, string> = {
     '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.4-2.2-.6-1.2.2-2.3 1.5-2.3H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
   editor: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
   terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',
+  ai: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/>',
+  servers:
+    '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><circle cx="7" cy="7" r="1"/><circle cx="7" cy="17" r="1"/>',
+  extensions: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
   keys: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
   github: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
   about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
@@ -542,7 +548,28 @@ function buildTerminal() {
     },
     "mbtn primary",
   );
+  const termPreview = h("div", "sp-term-preview");
+  const termPre = h("pre", "sp-term-preview-code");
+  termPre.innerHTML =
+    '<span class="sp-tp-prompt">~/pulso</span> <span class="sp-tp-branch">(develop)</span> $ npm test\n' +
+    '<span class="sp-tp-ok">✓</span> 69 test files passed · <span class="sp-tp-accent">ready</span><span class="sp-tp-cursor"></span>';
+  termPreview.append(termPre);
+  syncers.push(() => {
+    const fam = state.settings.terminalFont?.trim() || state.settings.fontFamily || "var(--mono)";
+    const sz = state.settings.terminalFontSize > 0 ? state.settings.terminalFontSize : Math.max(11, state.settings.fontSize - 1);
+    termPre.style.fontFamily = fam;
+    termPre.style.fontSize = `${sz}px`;
+    const cur = termPre.querySelector<HTMLElement>(".sp-tp-cursor");
+    if (cur) cur.dataset.style = state.settings.terminalCursor;
+  });
+
   const rows = [
+    row(
+      t("Vista previa"),
+      t("Refleja al instante la fuente, el tamaño y el estilo del cursor."),
+      termPreview,
+      "preview vista previa terminal",
+    ),
     row(
       t("Adaptar a mi terminal"),
       t("Usa la fuente, los colores y la shell que ya tienes en VS Code o Windows Terminal."),
@@ -686,6 +713,142 @@ function buildGithub() {
   ]);
 }
 
+function runCmd(id: string) {
+  const cmd = commands.find((c) => c.id === id);
+  if (cmd) {
+    closeSettings();
+    cmd.run();
+  }
+}
+
+function buildAi() {
+  addSection("ai", t("IA y Agente"), t("Centraliza proveedores de modelos, permisos de comandos, skills, memoria y servidores MCP."), [
+    row(
+      t("Autocompletado de IA en línea"),
+      t("Muestra sugerencias fantasma mientras escribes usando el proveedor configurado."),
+      switchCtl("st-ai-inline", "inlineAiEnabled"),
+      "ia ai autocompletado inline ghost copilot",
+    ),
+    row(
+      t("Traspaso de contexto entre modelos"),
+      t("Conserva un resumen estructurado al cambiar de proveedor o modelo en una conversación."),
+      switchCtl("st-ai-handoff", "aiHandoff"),
+      "ia ai handoff traspaso contexto modelos",
+    ),
+    row(
+      t("Proveedores y claves API"),
+      t("Conecta OpenAI, Anthropic, Google, OpenRouter, Ollama o cualquier API compatible (claves en el almacén seguro del sistema)."),
+      button("st-ai-providers", t("Gestionar proveedores…"), () => runCmd("ai.connectProvider")),
+      "ia ai proveedores api key openai anthropic gemini ollama models",
+    ),
+    row(
+      t("Instrucciones, skills y subagentes"),
+      t("Revisa AGENTS.md, skills y subagentes cargados en el proyecto actual."),
+      button("st-ai-config", t("Ver configuración del agente…"), () => runCmd("ai.agentConfig")),
+      "ia ai skills subagentes agents instrucciones",
+    ),
+    row(
+      t("Permisos y comandos del agente"),
+      t("Administra las reglas de permitir/denegar comandos para el proyecto abierto."),
+      button("st-ai-perms", t("Abrir reglas de permisos…"), () => runCmd("ai.permissionRules")),
+      "ia ai permisos reglas comandos seguridad",
+    ),
+    row(
+      t("Memoria del agente"),
+      t("Consulta o elimina las notas persistentes que el agente recuerda de este proyecto."),
+      button("st-ai-mem", t("Ver memoria…"), () => runCmd("ai.memory")),
+      "ia ai memoria notas proyecto",
+    ),
+    row(
+      t("Servidores MCP"),
+      t("Inspecciona los servidores MCP conectados y sus herramientas disponibles."),
+      button("st-ai-mcp", t("Ver servidores MCP…"), () => runCmd("ai.mcp")),
+      "ia ai mcp servidores herramientas tools",
+    ),
+  ]);
+}
+
+function buildServers() {
+  addSection(
+    "servers",
+    t("Servidores y Rendimiento"),
+    t("Inteligencia de lenguaje (LSP), formateadores externos y opciones de guardado."),
+    [
+      row(
+        t("Servidor de lenguaje (LSP)"),
+        t("Reinicia el servidor nativo de TypeScript/JavaScript o el LSP activo si los diagnósticos quedaron desactualizados."),
+        [
+          button("st-lsp-restart", t("Reiniciar LSP"), () => runCmd("lsp.restart")),
+          button("st-lsp-check", t("Analizar proyecto"), () => runCmd("problems.project")),
+        ],
+        "lsp servidor lenguaje typescript diagnosticos reiniciar",
+      ),
+      row(
+        t("Formatear al guardar"),
+        t("Usa el servidor LSP y, si no hay formateo LSP activo, detecta automáticamente Biome, Prettier, rustfmt, Ruff o gofmt."),
+        switchCtl("st-srv-fmt", "formatOnSave"),
+        "formatear format prettier biome rustfmt ruff gofmt",
+      ),
+      row(
+        t("Guardado automático"),
+        t("Guarda los archivos modificados tras una breve pausa de escritura."),
+        switchCtl("st-srv-autosave", "autoSave"),
+        "autoguardado autosave rendimiento",
+      ),
+    ],
+  );
+}
+
+function buildExtensions() {
+  const listWrap = h("div", "sp-ext-grid");
+  const renderList = () => {
+    const st = loadBuiltinState();
+    listWrap.replaceChildren();
+    for (const ext of BUILTIN_EXTENSIONS) {
+      const item = h("label", "sp-ext-item");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = Boolean(st[ext.id]);
+      cb.onchange = () => {
+        setBuiltinEnabled(ext.id, cb.checked);
+        syncBuiltinExtensionsRuntime();
+        setStatus(
+          cb.checked ? t("Extensión «{name}» activada.", { name: ext.name() }) : t("Extensión «{name}» desactivada.", { name: ext.name() }),
+          2500,
+        );
+      };
+      const meta = h("div", "sp-ext-meta");
+      meta.append(h("strong", "", ext.name()), h("span", "", ext.summary()));
+      item.append(cb, meta);
+      listWrap.append(item);
+    }
+  };
+  syncers.push(renderList);
+
+  addSection(
+    "extensions",
+    t("Extensiones"),
+    t("Activa las extensiones oficiales integradas de Pulso o importa paquetes .vsix de VS Code."),
+    [
+      row(
+        t("Instalar o importar"),
+        t("Importa temas y snippets desde un paquete .vsix de VS Code o instala una extensión desde carpeta."),
+        [
+          button("st-ext-vsix", t("Importar .vsix…"), () => runCmd("extensions.importVsix")),
+          button("st-ext-dir", t("Instalar desde carpeta…"), () => runCmd("extensions.install")),
+        ],
+        "extensiones vsix vscode instalar importar",
+      ),
+      row(
+        t("Extensiones integradas"),
+        t("Incluidas con Pulso (0 descargas). Los cambios se aplican al instante."),
+        listWrap,
+        "extensiones integradas snippets temas todo colores env blame http",
+      ),
+    ],
+  );
+}
+
 function buildAbout() {
   const reset = button(
     "st-reset",
@@ -710,7 +873,14 @@ function buildAbout() {
     row(
       t("Versión"),
       t("Editor de código con issues, tableros y repos integrados. Hecho con Tauri 2 y Monaco."),
-      h("span", "sp-ver", "0.1.0"),
+      [h("span", "sp-ver", "0.2.3"), button("st-changelog", t("Ver novedades"), () => runCmd("help.changelog"))],
+      "version novedades changelog",
+    ),
+    row(
+      t("Licencia y avisos legales"),
+      t("Software de código abierto bajo licencia MIT. Consulta LICENSE y THIRD-PARTY-NOTICES.md."),
+      h("span", "sp-ver", "MIT"),
+      "licencia legal mit terceros",
     ),
     row(t("Restablecer"), t("Vuelve a los valores de fábrica."), reset, "restablecer reset"),
   ]);
@@ -771,6 +941,9 @@ export function initSettingsPage(onToken: () => void) {
   buildAppearance();
   buildEditor();
   buildTerminal();
+  buildAi();
+  buildServers();
+  buildExtensions();
   buildKeys();
   buildGithub();
   buildAbout();
