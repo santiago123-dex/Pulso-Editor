@@ -1,4 +1,16 @@
+import { invoke } from "@tauri-apps/api/core";
 import { lang, t } from "./i18n";
+import {
+  addLocalTask,
+  deleteLocalTask,
+  emptyLocalBoard,
+  localTaskToIssue,
+  moveLocalTask,
+  parseLocalBoard,
+  serializeLocalBoard,
+  updateLocalTask,
+  type LocalBoard,
+} from "./localBoard";
 import {
   applyMove,
   COLUMNS,
@@ -41,6 +53,7 @@ import { connectButton } from "./githubConnect";
 import { state } from "./settings";
 import { setStatus, showDialog, showForm } from "./ui";
 import { $, h } from "./util";
+import { ws } from "./workspace";
 import { startWorkOnIssue } from "./workflow/issueWorkflow";
 import "./board.css";
 
@@ -49,6 +62,10 @@ interface Repo {
   repo: string;
 }
 
+type BoardSource = "github" | "local";
+
+let source: BoardSource = "github";
+let localBoard: LocalBoard = emptyLocalBoard();
 let repo: Repo | null = null;
 let issues: Issue[] = [];
 let truncated = false;
@@ -61,6 +78,49 @@ let boardSession = 0;
 const cache = new Map<string, { issues: Issue[]; truncated: boolean; at: number }>();
 const cacheKey = (r: Repo) => `${r.owner}/${r.repo}`.toLowerCase();
 
+const localBoardDir = () => (ws.root ? `${ws.root.replace(/[\\/]+$/, "")}/.pulso` : "");
+const localBoardFile = () => (ws.root ? `${localBoardDir()}/board.json` : "");
+
+function syncLocalIssues() {
+  issues = localBoard.tasks.map((task) => localTaskToIssue(task, progressLabel()));
+  truncated = false;
+  lastLoad = Date.now();
+}
+
+async function loadLocal() {
+  const path = localBoardFile();
+  if (!path) {
+    localBoard = emptyLocalBoard();
+    syncLocalIssues();
+    return;
+  }
+  try {
+    const raw = await invoke<string>("read_file", { path });
+    localBoard = parseLocalBoard(raw);
+  } catch {
+    localBoard = emptyLocalBoard();
+  }
+  syncLocalIssues();
+}
+
+async function saveLocal() {
+  const dir = localBoardDir();
+  const path = localBoardFile();
+  if (!dir || !path) return;
+  try {
+    await invoke("create_dir", { path: dir });
+  } catch {
+    // El directorio .pulso puede existir ya.
+  }
+  await invoke("write_file", { path, contents: serializeLocalBoard(localBoard), expectedMtime: null });
+  syncLocalIssues();
+}
+
+function boardScopeKey(): string | null {
+  if (source === "local") return ws.root ? `local:${ws.root}` : null;
+  return repo ? `${repo.owner}/${repo.repo}` : null;
+}
+
 /** Recarga automática: al volver a la ventana (si pasaron 5 s) y, con token, cada 15 s (las consultas sin cambios usan ETag y no gastan cuota). Ver `refreshDue`. */
 const MIN_GAP_MS = 5_000;
 const INTERVAL_MS = 15_000;
@@ -69,30 +129,34 @@ const minGap = () => Number(readStorage("pulso.boardMinGap")) || MIN_GAP_MS;
 
 const progressLabel = () => state.settings.boardProgressLabel;
 const confirmKey = (r: Repo) => `pulso.boardWriteOk:${r.owner}/${r.repo}`;
-const customColsKey = (r: Repo) => `pulso.boardCustomCols:${r.owner}/${r.repo}`;
-const orderKey = (r: Repo) => `pulso.boardOrder:${r.owner}/${r.repo}`;
+const customColsKey = (scope: string) => `pulso.boardCustomCols:${scope}`;
+const orderKey = (scope: string) => `pulso.boardOrder:${scope}`;
 
 function getCustomColumns(): CustomColumnDef[] {
-  if (!repo) return [];
-  return parseCustomColumns(readStorage(customColsKey(repo)) ?? "");
+  const scope = boardScopeKey();
+  if (!scope) return [];
+  return parseCustomColumns(readStorage(customColsKey(scope)) ?? "");
 }
 
 function getColumnOrder(): Record<string, number[]> {
-  if (!repo) return {};
-  return readJsonStorage<Record<string, number[]>>(orderKey(repo), {});
+  const scope = boardScopeKey();
+  if (!scope) return {};
+  return readJsonStorage<Record<string, number[]>>(orderKey(scope), {});
 }
 
 function reorderInColumn(colId: string, issueNumber: number, delta: -1 | 1, colNumbers: number[]) {
-  if (!repo) return;
+  const scope = boardScopeKey();
+  if (!scope) return;
   const map = getColumnOrder();
   map[colId] = moveInOrder(map[colId] ?? [], issueNumber, delta, colNumbers);
-  writeJsonStorage(orderKey(repo), map);
+  writeJsonStorage(orderKey(scope), map);
   paint();
 }
 
 async function configureCustomColumns() {
-  if (!repo) return;
-  const current = readStorage(customColsKey(repo)) ?? "";
+  const scope = boardScopeKey();
+  if (!scope) return;
+  const current = readStorage(customColsKey(scope)) ?? "";
   const form = await showForm({
     title: t("Columnas personalizadas del tablero"),
     submitLabel: t("Guardar"),
@@ -108,7 +172,7 @@ async function configureCustomColumns() {
     hint: t("Las issues abiertas con esa etiqueta aparecerán en su columna personalizada."),
   });
   if (!form) return;
-  writeStorage(customColsKey(repo), form.cols.trim());
+  writeStorage(customColsKey(scope), form.cols.trim());
   paint();
 }
 
@@ -151,7 +215,7 @@ async function load() {
 const interacting = () => !!document.querySelector(".modal, .board-card.dragging");
 
 async function autoRefresh(trigger: "focus" | "timer") {
-  if (!isBoardOpen() || !repo) return;
+  if (!isBoardOpen() || source === "local" || !repo) return;
   if (
     !refreshDue({
       now: Date.now(),
@@ -188,7 +252,7 @@ bus.on("overlay", (kind) => {
   if (kind !== "board" && isBoardOpen()) closeBoard();
 });
 
-export async function openBoard(): Promise<boolean> {
+export async function openBoard(preferredSource?: BoardSource): Promise<boolean> {
   bus.emit("overlay", "board");
   const root = $("board-view");
   closeBoard();
@@ -199,11 +263,21 @@ export async function openBoard(): Promise<boolean> {
   root.replaceChildren(shell(t("Cargando issues…")));
   const found = await currentRepo();
   if (session !== boardSession) return false;
+  repo = found;
+
+  if (preferredSource === "local" || (!found && ws.root)) {
+    source = "local";
+    await loadLocal();
+    if (session !== boardSession) return false;
+    paint();
+    return true;
+  }
+
   if (!found) {
     root.replaceChildren(shell(t("Esta carpeta no tiene un remoto de GitHub, así que no hay issues que mostrar.")));
     return false;
   }
-  repo = found;
+  source = "github";
   const cached = cache.get(cacheKey(found));
   if (cached) {
     issues = cached.issues;
@@ -394,7 +468,8 @@ function card(i: Issue): HTMLElement {
     };
     actions.append(work);
   }
-  actions.append(toggle, del, open);
+  if (source === "github") actions.append(toggle, del, open);
+  else actions.append(toggle, del);
   top.append(actions);
   const meta = h("div", "board-card-meta");
   for (const l of i.labels) {
@@ -445,17 +520,28 @@ function card(i: Issue): HTMLElement {
 }
 
 function paint(loading = false) {
-  if (!repo) return;
+  if (source === "github" && !repo) return;
   const root = $("board-view");
   const wrap = h("div", "board-shell");
   const head = h("div", "board-head");
-  const title = h("span", "board-title", t("Tablero de issues"));
+  const title = h("span", "board-title", source === "local" ? t("Tablero local") : t("Tablero de issues"));
   // Cómo se decide la columna: útil al configurar, ruido el resto del tiempo.
   title.title = t("Columnas: «En curso» = etiqueta {progress} · «En revisión» = etiqueta {review} · «Hecho» = issue cerrada", {
     progress: progressLabel(),
     review: REVIEW_LABEL,
   });
-  head.append(title, h("span", "board-repo", `${repo.owner}/${repo.repo}`), h("span", "grow"));
+  head.append(title, h("span", "board-repo", source === "local" ? ".pulso/board.json" : `${repo!.owner}/${repo!.repo}`), h("span", "grow"));
+  if (source === "github" && ws.root) {
+    const switchLocal = h("button", "diff-btn", t("Tablero local"));
+    switchLocal.title = t("Usar tablero local guardado en .pulso/board.json (sin conexión)");
+    switchLocal.onclick = () => void openBoard("local");
+    head.append(switchLocal);
+  } else if (source === "local" && repo) {
+    const switchGh = h("button", "diff-btn", t("Cambiar a GitHub"));
+    switchGh.title = t("Volver al tablero de issues de GitHub");
+    switchGh.onclick = () => void openBoard("github");
+    head.append(switchGh);
+  }
   const colsBtn = h("button", "diff-btn", t("Columnas…"));
   colsBtn.title = t("Configurar columnas personalizadas por etiqueta");
   colsBtn.onclick = () => void configureCustomColumns();
@@ -555,7 +641,8 @@ function paint(loading = false) {
 
 async function refresh() {
   try {
-    await load();
+    if (source === "local") await loadLocal();
+    else await load();
     paint();
   } catch (e) {
     setStatus(String(e instanceof Error ? e.message : e));
@@ -598,7 +685,23 @@ function announceChange() {
 
 async function deleteCard(number: number) {
   const current = issues.find((i) => i.number === number);
-  if (!current || !repo || busy) return;
+  if (!current || (source === "github" && !repo) || busy) return;
+  if (source === "local") {
+    const ok = await showDialog({
+      title: t("Eliminar #{number}", { number }),
+      message: t("«{title}» se eliminará del tablero local (.pulso/board.json).", { title: current.title }),
+      buttons: [
+        { label: t("Cancelar"), value: "cancel" },
+        { label: t("Eliminar"), value: "delete", danger: true },
+      ],
+    });
+    if (ok !== "delete") return;
+    localBoard = deleteLocalTask(localBoard, number);
+    await saveLocal();
+    paint();
+    setStatus(t("Tarea #{number} eliminada del tablero local", { number }));
+    return;
+  }
   const choice = await showDialog({
     title: t("Eliminar #{number}", { number }),
     message:
@@ -653,7 +756,7 @@ export async function deleteIssueNumber(number: number) {
 }
 
 async function newIssue(col: Column) {
-  if (!repo || busy) return;
+  if ((source === "github" && !repo) || busy) return;
   const values = await showForm({
     title: t("Nueva issue en «{column}»", { column: COLUMNS.find((c) => c.id === col)!.title }),
     submitLabel: t("Crear"),
@@ -663,13 +766,22 @@ async function newIssue(col: Column) {
       { key: "labels", label: t("Etiquetas (separadas por comas)"), placeholder: "bug, ui" },
     ],
     hint:
-      col === "doing" || col === "review"
+      source === "github" && (col === "doing" || col === "review")
         ? t("Se usará la etiqueta «{label}»; si no existe se creará en GitHub.", {
             label: col === "review" ? REVIEW_LABEL : progressLabel(),
           })
         : undefined,
   });
   if (!values) return;
+  if (source === "local") {
+    const labels = parseLabels(values.labels);
+    localBoard = addLocalTask(localBoard, values.title, col, labels, values.body);
+    await saveLocal();
+    paint();
+    setStatus(t("Tarea creada en el tablero local"));
+    return;
+  }
+  if (!repo) return;
   if (!(await ensureCanWrite())) return;
   busy = true;
   setStatus(t("Creando la issue en GitHub…"), 30000);
@@ -699,7 +811,7 @@ async function newIssue(col: Column) {
 
 async function editCard(number: number) {
   const current = issues.find((i) => i.number === number);
-  if (!current || !repo || busy) return;
+  if (!current || (source === "github" && !repo) || busy) return;
   const values = await showForm({
     title: t("Editar #{number}", { number }),
     submitLabel: t("Guardar"),
@@ -708,11 +820,25 @@ async function editCard(number: number) {
       { key: "body", label: t("Descripción"), value: current.body ?? "", multiline: true },
       { key: "labels", label: t("Etiquetas (separadas por comas)"), value: labelsText(current) },
     ],
-    hint: t("Las etiquetas reemplazan a las actuales. Quitar o poner «{label}» cambia la columna de la tarjeta.", {
-      label: progressLabel(),
-    }),
+    hint:
+      source === "github"
+        ? t("Las etiquetas reemplazan a las actuales. Quitar o poner «{label}» cambia la columna de la tarjeta.", {
+            label: progressLabel(),
+          })
+        : undefined,
   });
   if (!values) return;
+  if (source === "local") {
+    const labels = parseLabels(values.labels).filter(
+      (l) => l.toLowerCase() !== progressLabel().trim().toLowerCase() && l.toLowerCase() !== REVIEW_LABEL,
+    );
+    localBoard = updateLocalTask(localBoard, number, { title: values.title, body: values.body, labels });
+    await saveLocal();
+    paint();
+    setStatus(t("Tarea #{number} guardada en el tablero local", { number }));
+    return;
+  }
+  if (!repo) return;
   const patch: { title?: string; body?: string; labels?: string[] } = {};
   if (values.title !== current.title) patch.title = values.title;
   if (values.body !== (current.body ?? "")) patch.body = values.body;
@@ -748,7 +874,15 @@ async function editCard(number: number) {
 
 async function move(number: number, to: Column) {
   const current = issues.find((i) => i.number === number);
-  if (!current || !repo || busy) return;
+  if (!current || (source === "github" && !repo) || busy) return;
+  if (source === "local") {
+    localBoard = moveLocalTask(localBoard, number, to);
+    await saveLocal();
+    paint();
+    setStatus(t("#{number} ahora está en «{column}»", { number, column: COLUMNS.find((c) => c.id === to)!.title }));
+    return;
+  }
+  if (!repo) return;
   const steps = planMove(current, to, progressLabel());
   if (!steps.length) return;
   if (!(await ensureCanWrite())) return;

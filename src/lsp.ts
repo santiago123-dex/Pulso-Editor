@@ -3,6 +3,7 @@ import * as monaco from "monaco-editor";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { findOpenDoc, onDocSaved, setBeforeSave } from "./docs";
+import { formatWithExternalTool } from "./formatters";
 import { config, openFile } from "./groups";
 import { setLspState } from "./lspState";
 import { setStatus } from "./ui";
@@ -822,15 +823,24 @@ export function initLsp() {
   });
   // «Formatear al guardar»: si el texto cambió mientras el servidor respondía, las ediciones ya no encajan y se descartan.
   setBeforeSave(async (d) => {
-    const s = active(d.model);
-    if (!s || !s.caps.formatting) return;
     const version = d.model.getVersionId();
-    const edits = await Promise.race([
-      formatEdits(s, d.model),
-      new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error(t("el servidor tardó demasiado"))), 4000)),
+    const s = active(d.model);
+    if (s && s.caps.formatting) {
+      const edits = await Promise.race([
+        formatEdits(s, d.model),
+        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error(t("el servidor tardó demasiado"))), 4000)),
+      ]);
+      if (!edits.length || d.model.getVersionId() !== version) return;
+      d.model.pushEditOperations([], edits, () => null);
+      return;
+    }
+    if (!workspaceRoot) return;
+    const formatted = await Promise.race([
+      formatWithExternalTool(workspaceRoot, d.path, d.model.getValue()),
+      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 5000)),
     ]);
-    if (!edits.length || d.model.getVersionId() !== version) return;
-    d.model.pushEditOperations([], edits, () => null);
+    if (!formatted || d.model.getVersionId() !== version) return;
+    d.model.pushEditOperations([], [{ range: d.model.getFullModelRange(), text: formatted }], () => null);
   });
   onDocSaved((path) => {
     const model = monaco.editor.getModel(monaco.Uri.file(path));
