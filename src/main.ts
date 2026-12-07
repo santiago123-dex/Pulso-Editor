@@ -63,8 +63,10 @@ import {
 } from "./groups";
 import { fileIcon, loadIconManifest } from "./icons";
 import { closeBoard, openBoard } from "./board";
+import { maybeShowChangelog, openChangelogModal } from "./changelogModal";
 import { detectDocEncoding, encodingLabel, getDocEncoding, openEncodingPicker } from "./encodingPicker";
 import { sendActiveHttpRequest } from "./httpClientView";
+import { initNotificationsUI, toggleNotificationsPopover } from "./notifications";
 import { closeDiff } from "./diffView";
 import { closePreview, openPreviewFor } from "./preview";
 import { isOnboardingDone, openOnboarding, shouldShowOnboarding } from "./onboarding";
@@ -1013,6 +1015,21 @@ register(
     run: () => void sendActiveHttpRequest(),
   },
   {
+    id: "view.notifications",
+    label: t("Ver: Centro de notificaciones"),
+    keywords: "notificaciones avisos errores historial campana",
+    run: () => toggleNotificationsPopover(),
+  },
+  {
+    id: "help.changelog",
+    label: t("Ayuda: Novedades de esta versión"),
+    keywords: "novedades changelog cambios version actualizacion",
+    run: () =>
+      void getVersion()
+        .catch(() => "0.2.3")
+        .then((v) => openChangelogModal(v || "0.2.3")),
+  },
+  {
     id: "file.encoding",
     label: t("Archivo: Cambiar codificación…"),
     keywords: "encoding codificacion utf8 utf16 latin1 windows1252 bom",
@@ -1503,6 +1520,7 @@ void (async () => {
       if (login) setStatus(t("Conectado a GitHub como {login} (con la sesión de Git de este equipo)", { login }), 6000);
     });
     syncSettingsUI();
+    initNotificationsUI();
     rerenderGroups();
     if (!inTauri) return;
     const windowFolder = new URLSearchParams(window.location.search).get("folder");
@@ -1535,6 +1553,12 @@ void (async () => {
       await offerRecovery(openFile);
       if (shouldShowOnboarding({ done: isOnboardingDone(), hasRecent: getRecent().length > 0, hasRoot: !!ws.root })) {
         openOnboarding({ onOpenFolder: pickFolder });
+      } else {
+        void getVersion()
+          .then((v) => {
+            if (v) maybeShowChangelog(v);
+          })
+          .catch(() => {});
       }
       // Antes de instalar una versión nueva (Pulso se cierra): guardar lo pendiente o no instalar.
       initUpdates(async () => {
