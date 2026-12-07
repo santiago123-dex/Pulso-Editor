@@ -66,6 +66,7 @@ import { closeBoard, openBoard } from "./board";
 import { sendActiveHttpRequest } from "./httpClientView";
 import { closeDiff } from "./diffView";
 import { closePreview, openPreviewFor } from "./preview";
+import { openWebPreview } from "./webPreview";
 import { isOnboardingDone, openOnboarding, shouldShowOnboarding } from "./onboarding";
 import { initIssues, loadIssues } from "./issues";
 import { initProblems, resetProjectProblems, runProjectProblemsCheck, setProblemsVisible } from "./problems";
@@ -997,6 +998,12 @@ register(
     key: "Ctrl+Shift+V",
     keywords: "preview vista previa markdown imagen svg png",
     run: () => void openPreviewFor(activePath()),
+  },
+  {
+    id: "view.webPreview",
+    label: t("Ver: Vista previa web (localhost)"),
+    keywords: "browser navegador web localhost preview 5173 3000 live",
+    run: () => openWebPreview(),
   },
   { id: "view.settings", label: t("Ver: Configuración"), key: "Ctrl+,", run: () => showView("settings") },
   { id: "view.zoomIn", label: t("Ver: Aumentar la fuente"), key: "Ctrl+=", run: zoom(1) },
