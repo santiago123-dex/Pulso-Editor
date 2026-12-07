@@ -93,9 +93,12 @@ pub(crate) fn search_files_sync(
     let total = AtomicUsize::new(0);
 
     let mut builder = ignore::WalkBuilder::new(&root);
-    builder.hidden(false).git_ignore(true).git_global(false).git_exclude(true).require_git(false).filter_entry(|entry| {
+    builder.follow_links(false).hidden(false).git_ignore(true).git_global(false).git_exclude(true).require_git(false).filter_entry(|entry| {
         if entry.depth() == 0 {
             return true;
+        }
+        if entry.path_is_symlink() {
+            return false;
         }
         if entry.file_type().map(|ft| ft.is_dir()).unwrap_or(false) {
             let name = entry.file_name().to_string_lossy();
@@ -112,7 +115,7 @@ pub(crate) fn search_files_sync(
                 return ignore::WalkState::Quit;
             }
             let Ok(entry) = entry_res else { return ignore::WalkState::Continue };
-            if !entry.file_type().map(|ft| ft.is_file()).unwrap_or(false) {
+            if entry.path_is_symlink() || !entry.file_type().map(|ft| ft.is_file()).unwrap_or(false) {
                 return ignore::WalkState::Continue;
             }
             let p = entry.path();
