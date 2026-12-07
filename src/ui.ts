@@ -1,4 +1,5 @@
 import { t } from "./i18n";
+import { pushNotification } from "./notifications";
 import { $, h, inp } from "./util";
 
 /** Funciones que otros módulos inyectan para evitar dependencias circulares. */
@@ -31,6 +32,7 @@ export function setDefaultStatus(text: string) {
 
 export function setStatus(text: string, ms = 5000) {
   $("status-left").textContent = text;
+  pushNotification(text);
   clearTimeout(statusTimer);
   statusTimer = window.setTimeout(() => {
     statusTimer = 0;
