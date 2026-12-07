@@ -23,6 +23,44 @@ let results = new Map<string, Match[]>();
 /** La búsqueda llegó al límite: los recuentos por archivo pueden estar incompletos. */
 let truncated = false;
 const collapsed = new Set<string>();
+interface ReplaceSnapshot {
+  path: string;
+  original: string;
+}
+let lastReplaceBackup: ReplaceSnapshot[] = [];
+const MAX_UNDO_FILES = 100;
+const MAX_UNDO_BYTES = 10 * 1024 * 1024;
+
+export function hasUndoableReplace(): boolean {
+  return lastReplaceBackup.length > 0;
+}
+
+/** Restaura los archivos modificados en disco por el último reemplazo masivo. */
+export async function undoLastBulkReplace(): Promise<void> {
+  if (!lastReplaceBackup.length) {
+    setStatus(t("No hay ningún reemplazo masivo reciente para deshacer"), 3000);
+    return;
+  }
+  const backup = [...lastReplaceBackup];
+  let restored = 0;
+  const failed: string[] = [];
+  for (const item of backup) {
+    try {
+      await invoke("write_file", { path: item.path, contents: item.original, expectedMtime: null });
+      if (docs.has(item.path)) await reloadDoc(item.path);
+      restored++;
+    } catch (e) {
+      failed.push(`  ${rel(item.path)}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  lastReplaceBackup = [];
+  await run();
+  if (failed.length) {
+    setStatus(t("Se restauraron {n} archivo(s), pero {f} fallaron", { n: restored, f: failed.length }), 5000);
+  } else {
+    setStatus(t("Último reemplazo deshecho: {n} archivo(s) restaurados", { n: restored }), 4000);
+  }
+}
 
 const opts = () => ({
   query: inp("sq").value,
@@ -173,6 +211,8 @@ async function replaceIn(paths: string[]) {
   let changed = 0,
     done = 0;
   const failed: string[] = [];
+  const snapshots: ReplaceSnapshot[] = [];
+  let snapshotBytes = 0;
   for (const path of paths) {
     const open = docs.get(path);
     if (open && isDirty(open)) {
@@ -193,7 +233,16 @@ async function replaceIn(paths: string[]) {
       continue;
     }
     try {
-      changed += await invoke<number>("replace_in_file", {
+      let beforeText: string | null = null;
+      if (snapshots.length < MAX_UNDO_FILES && snapshotBytes < MAX_UNDO_BYTES) {
+        try {
+          const raw = await invoke<string>("read_file", { path });
+          if (snapshotBytes + raw.length <= MAX_UNDO_BYTES) beforeText = raw;
+        } catch {
+          // Si no se puede leer la copia previa, el reemplazo sigue con su escritura atómica.
+        }
+      }
+      const n = await invoke<number>("replace_in_file", {
         path,
         query: o.query,
         replacement,
@@ -202,12 +251,18 @@ async function replaceIn(paths: string[]) {
         wholeWord: o.wholeWord,
         expected: truncated ? null : (results.get(path)?.length ?? null),
       });
+      changed += n;
+      if (n > 0 && beforeText !== null) {
+        snapshots.push({ path, original: beforeText });
+        snapshotBytes += beforeText.length;
+      }
       done++;
       if (docs.has(path)) await reloadDoc(path);
     } catch (e) {
       failed.push(`  ${rel(path)}: ${String(e).replace(/^CONFLICT$/, t("el archivo cambió en disco"))}`);
     }
   }
+  if (snapshots.length) lastReplaceBackup = snapshots;
   await run();
   if (failed.length) {
     await showDialog({

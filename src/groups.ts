@@ -47,6 +47,7 @@ const notify = () => listeners.forEach((f) => f());
 /** El contenido de un grupo vacío lo dibuja main.ts (bienvenida, recientes…). */
 export const config: {
   renderEmpty: (el: HTMLElement, full: boolean) => void;
+  onCompareClipboard?: (path: string) => void;
   probeDefinition?: (model: monaco.editor.ITextModel, position: monaco.Position) => Promise<boolean>;
   goToDefinition?: (model: monaco.editor.ITextModel, position: monaco.Position, isCurrent?: () => boolean) => Promise<boolean>;
 } = { renderEmpty: (_el, _full) => {} };
@@ -455,6 +456,10 @@ function tabMenu(g: Group, path: string): MenuItem[] {
     "sep",
     { label: t("Copiar ruta"), run: () => void navigator.clipboard.writeText(path) },
     { label: t("Copiar ruta relativa"), run: () => void navigator.clipboard.writeText(rel(path)) },
+    {
+      label: t("Comparar con portapapeles"),
+      run: () => config.onCompareClipboard?.(path),
+    },
     { label: t("Mostrar en el explorador de archivos"), run: () => void invoke("reveal_in_explorer", { path }) },
   ];
 }

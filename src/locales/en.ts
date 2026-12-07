@@ -1936,4 +1936,42 @@ export const en: Record<string, string> = {
   "Licencia y avisos legales": "License & legal notices",
   "Software de código abierto bajo licencia MIT. Consulta LICENSE y THIRD-PARTY-NOTICES.md.":
     "Open-source software under the MIT License. See LICENSE and THIRD-PARTY-NOTICES.md.",
+  // Bloque 1: Productividad y acciones rápidas de IA
+  "No hay ningún reemplazo masivo reciente para deshacer": "No recent bulk replace to undo",
+  "Se restauraron {n} archivo(s), pero {f} fallaron": "Restored {n} file(s), but {f} failed",
+  "Último reemplazo deshecho: {n} archivo(s) restaurados": "Last bulk replace undone: {n} file(s) restored",
+  "Abre un archivo para buscar símbolos": "Open a file to search symbols",
+  "No se encontraron símbolos en {file}": "No symbols found in {file}",
+  "Ir a símbolo en {file}…": "Go to symbol in {file}…",
+  "este archivo": "this file",
+  "Ningún símbolo coincide.": "No matching symbols.",
+  "Explica claramente qué hace este fragmento de código:": "Clearly explain what this code snippet does:",
+  "Refactoriza este fragmento para mejorar su claridad y mantenibilidad sin cambiar su comportamiento:":
+    "Refactor this snippet to improve clarity and maintainability without changing behavior:",
+  "Escribe pruebas unitarias completas para este fragmento de código:": "Write thorough unit tests for this code snippet:",
+  "Analiza este fragmento, detecta posibles errores o casos borde y propón la corrección:":
+    "Analyze this snippet, find potential bugs or edge cases, and propose a fix:",
+  "Pulso IA: Explicar selección": "Pulso AI: Explain selection",
+  "Pulso IA: Refactorizar selección": "Pulso AI: Refactor selection",
+  "Pulso IA: Generar pruebas": "Pulso AI: Generate tests",
+  "Pulso IA: Corregir errores": "Pulso AI: Fix errors",
+  "Comparar con portapapeles": "Compare with clipboard",
+  "Ir a: Símbolo en el archivo actual": "Go to: Symbol in active file",
+  "Buscar: Deshacer último reemplazo masivo": "Search: Undo last bulk replace",
+  "Archivo: Comparar con portapapeles": "File: Compare with clipboard",
+  "{file} ↔ Portapapeles": "{file} ↔ Clipboard",
+  "Portapapeles ↔ Editor": "Clipboard ↔ Editor",
+  // Layout flexible y Transporte de Chat desacoplado
+  "Barra lateral movida a la derecha": "Sidebar moved to the right",
+  "Barra lateral movida a la izquierda": "Sidebar moved to the left",
+  "Panel acoplado a la derecha": "Panel docked to the right",
+  "Panel acoplado abajo": "Panel docked to the bottom",
+  "Disposición de paneles restablecida": "Panel layout reset",
+  "Ver: Mover barra lateral a izquierda / derecha": "View: Move sidebar left / right",
+  "Ver: Acoplar panel de terminal abajo / derecha": "View: Dock terminal panel bottom / right",
+  "Ver: Restablecer disposición de paneles": "View: Reset panel layout",
+  "Chat: Alternar transporte (GitHub / Local .pulso/chat.json)": "Chat: Toggle transport (GitHub / Local .pulso/chat.json)",
+  "Chat configurado en modo local (.pulso/chat.json, sin correos de GitHub)":
+    "Chat set to local mode (.pulso/chat.json, no GitHub emails)",
+  "Chat configurado con GitHub Issues": "Chat set to GitHub Issues",
 };

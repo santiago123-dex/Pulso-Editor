@@ -67,7 +67,11 @@ import { maybeShowChangelog, openChangelogModal } from "./changelogModal";
 import { detectDocEncoding, encodingLabel, getDocEncoding, openEncodingPicker } from "./encodingPicker";
 import { sendActiveHttpRequest } from "./httpClientView";
 import { initNotificationsUI, toggleNotificationsPopover } from "./notifications";
-import { closeDiff } from "./diffView";
+import { closeDiff, openDiffRequest } from "./diffView";
+import { openSymbolPicker } from "./symbolPicker";
+import { initAiSelectionActions } from "./aiSelectionActions";
+import { prefillAiPrompt } from "./aiChat";
+import { undoLastBulkReplace } from "./search";
 import { closePreview, openHexPreview, openPreviewFor } from "./preview";
 import { openWebPreview } from "./webPreview";
 import { isOnboardingDone, openOnboarding, shouldShowOnboarding } from "./onboarding";
@@ -814,6 +818,28 @@ register(
     key: "Ctrl+Alt+Z",
     keywords: "zen enfoque concentracion pantalla completa ocultar barras",
     run: toggleZenMode,
+  },
+  {
+    id: "go.symbol",
+    label: t("Ir a: Símbolo en el archivo actual"),
+    key: "Ctrl+Shift+O",
+    keywords: "simbolo symbol funcion clase metodo outline ir a",
+    run: () => openSymbolPicker(),
+  },
+  {
+    id: "search.undoReplace",
+    label: t("Buscar: Deshacer último reemplazo masivo"),
+    keywords: "deshacer undo reemplazo replace buscar restaurar",
+    run: () => void undoLastBulkReplace(),
+  },
+  {
+    id: "file.compareClipboard",
+    label: t("Archivo: Comparar con portapapeles"),
+    keywords: "diff comparar portapapeles clipboard diferencias",
+    run: () => {
+      const p = activePath();
+      if (p) config.onCompareClipboard?.(p);
+    },
   },
   {
     id: "layout.toggleSidebarSide",
@@ -1589,6 +1615,26 @@ void (async () => {
     syncSettingsUI();
     initNotificationsUI();
     initLayoutDock(startupSession?.root ?? startupLastRoot);
+    config.onCompareClipboard = (path: string) => {
+      const d = docs.get(path);
+      if (!d) return;
+      void navigator.clipboard
+        .readText()
+        .then((clip) =>
+          openDiffRequest({
+            title: t("{file} ↔ Portapapeles", { file: baseName(path) }),
+            sub: t("Portapapeles ↔ Editor"),
+            path,
+            openPath: path,
+            load: async () => ({ original: clip, modified: d.model.getValue(), binary: false }),
+          }),
+        )
+        .catch(() => setStatus(t("No se pudo leer el portapapeles"), 3500));
+    };
+    initAiSelectionActions((prompt) => {
+      showView("ai");
+      prefillAiPrompt(prompt);
+    });
     rerenderGroups();
     if (!inTauri) return;
     const windowFolder = new URLSearchParams(window.location.search).get("folder");
