@@ -47,6 +47,25 @@ button, select, input { font: inherit; color: inherit; }
 }
 #app.no-sidebar { grid-template-columns: 52px 0 0 1fr; }
 #app.no-sidebar #sidebar, #app.no-sidebar #resizer { display: none; }
+#app.sidebar-right {
+  grid-template-columns: 1fr var(--gutter) var(--sidebar-w, 260px) 52px;
+  grid-template-areas: "title title title title" "main res side act" "stat stat stat stat";
+  padding-right: 0;
+  padding-left: var(--gutter);
+}
+#app.sidebar-right.no-sidebar { grid-template-columns: 1fr 0 0 52px; }
+#app.panel-right main { flex-direction: row; }
+#app.panel-right #terminal {
+  width: min(44%, 460px);
+  height: auto !important;
+  border-top: 0;
+  border-left: 1px solid var(--border);
+}
+#app.panel-right #term-resizer {
+  width: var(--gutter);
+  height: auto;
+  cursor: col-resize;
+}
 
 /* ---------- Barra de actividad ---------- */
 #activitybar { grid-area: act; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 0 6px; }
