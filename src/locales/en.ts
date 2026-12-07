@@ -1800,6 +1800,28 @@ export const en: Record<string, string> = {
   "Copiar cURL": "Copy cURL",
   "Ocultar ajustes": "Hide settings",
   "Ajustes": "Settings",
+  // Tarea 1: Centro de notificaciones y Novedades
+  "Notificaciones": "Notifications",
+  "Centro de notificaciones": "Notification center",
+  "Solo errores": "Errors only",
+  "No hay notificaciones.": "No notifications.",
+  "Notificaciones ({n} sin leer)": "Notifications ({n} unread)",
+  "Ver: Centro de notificaciones": "View: Notification center",
+  "Ayuda: Novedades de esta versión": "Help: What's new in this version",
+  "Novedades en Pulso {version}": "What's new in Pulso {version}",
+  "Estas son las mejoras principales incorporadas recientemente:": "Here are the main improvements recently added:",
+  "Extensiones integradas sin descargas": "Built-in extensions with zero downloads",
+  "9 extensiones oficiales listas para activar en 1 clic: snippets, temas extra, TODO/FIXME, colores inline, escudo .env, Git Blame y cliente HTTP.":
+    "9 official extensions ready in 1 click: snippets, extra themes, TODO/FIXME, inline colors, .env shield, Git Blame, and HTTP client.",
+  "Tablero Kanban local y Cliente HTTP": "Local Kanban board & HTTP Client",
+  "Gestiona tareas sin conexión en .pulso/board.json y envía peticiones directamente desde archivos .http / .rest con Ctrl+Alt+R.":
+    "Manage tasks offline in .pulso/board.json and send requests directly from .http / .rest files with Ctrl+Alt+R.",
+  "Configuración por proyecto y Perfiles rápidos": "Per-project settings & Quick profiles",
+  "Soporte para .pulso/settings.json, .editorconfig, perfiles Desarrollo/Presentación/Minimalista y exportación portable.":
+    "Support for .pulso/settings.json, .editorconfig, Development/Presentation/Minimalist profiles, and portable export.",
+  "Breadcrumbs, Modo Zen y Centro de Notificaciones": "Breadcrumbs, Zen Mode & Notification Center",
+  "Navegación rápida por ruta de archivo, modo sin distracciones (Ctrl+Alt+Z) e historial persistente de notificaciones en la barra de estado.":
+    "Quick file-path navigation, distraction-free mode (Ctrl+Alt+Z), and persistent notification history in the status bar.",
   // Tarea 4: Live Browser Preview (localhost)
   "URL local (localhost)": "Local URL (localhost)",
   "Recargar vista previa": "Reload preview",
