@@ -23,12 +23,14 @@ pub mod catalog;
 pub mod chatcrypt;
 mod cli;
 mod files;
+mod format;
 pub mod fsguard;
 mod githubauth;
 mod githubdevice;
 mod githubpolicy;
 mod gitinfo;
 mod gitops;
+mod http_client;
 pub mod i18n;
 pub mod llm;
 mod lsp;
@@ -269,7 +271,9 @@ pub fn run() {
             extensions::ext_set_enabled,
             extensions::ext_uninstall,
             extensions::ext_pick_for_install,
-            extensions::ext_confirm_install
+            extensions::ext_confirm_install,
+            http_client::http_send_request,
+            format::format_with_tool
         ])
         .build(app_context())
         .expect("error al iniciar Pulso Editor")

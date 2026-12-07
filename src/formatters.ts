@@ -1,4 +1,5 @@
 /** Detección automática de formateadores externos (Prettier, Biome, rustfmt, Ruff, gofmt). */
+import { invoke } from "@tauri-apps/api/core";
 
 export type FormatterKind = "biome" | "prettier" | "rustfmt" | "ruff" | "gofmt";
 
@@ -51,4 +52,37 @@ export function detectFormatterForFile(filePath: string, rootFiles: readonly str
     }
   }
   return null;
+}
+
+const rootEntriesCache = new Map<string, { at: number; names: string[] }>();
+
+async function listRootNames(root: string): Promise<string[]> {
+  const cached = rootEntriesCache.get(root);
+  if (cached && Date.now() - cached.at < 30_000) return cached.names;
+  try {
+    const entries = await invoke<{ name: string }[]>("list_dir", { path: root });
+    const names = entries.map((e) => e.name);
+    rootEntriesCache.set(root, { at: Date.now(), names });
+    return names;
+  } catch {
+    return [];
+  }
+}
+
+/** Formatea texto en memoria usando el formateador externo detectado para el archivo (si existe en el equipo). */
+export async function formatWithExternalTool(root: string, filePath: string, content: string): Promise<string | null> {
+  if (!root || !filePath) return null;
+  const rootFiles = await listRootNames(root);
+  const spec = detectFormatterForFile(filePath, rootFiles);
+  if (!spec) return null;
+  try {
+    return await invoke<string | null>("format_with_tool", {
+      root,
+      path: filePath,
+      kind: spec.kind,
+      content,
+    });
+  } catch {
+    return null;
+  }
 }

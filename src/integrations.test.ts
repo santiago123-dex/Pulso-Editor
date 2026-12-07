@@ -7,6 +7,7 @@ import {
   moveLocalTask,
   parseLocalBoard,
   serializeLocalBoard,
+  updateLocalTask,
 } from "./localBoard";
 import { detectFormatterForFile } from "./formatters";
 import { findRequestAtLine, formatHttpResponse, parseHttpDocument } from "./httpClientModel";
@@ -19,8 +20,10 @@ describe("Fase 4 integrations (localBoard, formatters, httpClientModel)", () => 
     expect(board.tasks).toHaveLength(2);
 
     board = moveLocalTask(board, 1, "review");
+    board = updateLocalTask(board, 1, { title: "Modo offline completo", labels: ["kanban", "v2"] });
     const roundtrip = parseLocalBoard(serializeLocalBoard(board));
     expect(roundtrip.tasks.find((t) => t.id === 1)?.column).toBe("review");
+    expect(roundtrip.tasks.find((t) => t.id === 1)?.title).toBe("Modo offline completo");
 
     const asIssue = localTaskToIssue(roundtrip.tasks.find((t) => t.id === 1)!);
     expect(asIssue.state).toBe("open");
