@@ -3,10 +3,27 @@ import { invoke } from "@tauri-apps/api/core";
 import { linkTarget, parseInline, parseMarkdown } from "./aiMarkdown";
 import { docs } from "./docs";
 import { openExternal } from "./external";
+import { base64ToBytes, formatHexDump, isAudioFile, isCsvFile, isPdfFile, isSvgFile, parseCsv } from "./fileViewersModel";
 import { setStatus } from "./ui";
 import { $, baseName, h } from "./util";
 import { rel } from "./workspace";
 import "./preview.css";
+
+interface BytesChunk {
+  base64: string;
+  total_bytes: number;
+  offset: number;
+  length: number;
+  mime: string;
+}
+
+let activeBlobUrl: string | null = null;
+function releaseBlobUrl() {
+  if (activeBlobUrl) {
+    URL.revokeObjectURL(activeBlobUrl);
+    activeBlobUrl = null;
+  }
+}
 
 const BINARY_IMAGE_RE = /\.(png|jpe?g|webp|gif|ico|bmp)$/i;
 const IMAGE_RE = /\.(png|jpe?g|webp|gif|svg|ico|bmp)$/i;
@@ -38,6 +55,7 @@ function onKey(e: KeyboardEvent) {
 
 export function closePreview() {
   token++;
+  releaseBlobUrl();
   const root = document.getElementById("preview-view");
   if (root) {
     root.hidden = true;
@@ -73,7 +91,14 @@ export async function openImagePreview(path: string) {
   const zoomIn = h("button", "diff-btn", "+");
   zoomOut.type = zoomReset.type = zoomIn.type = "button";
 
-  const head = makeHeader(baseName(path), rel(path), [info, zoomOut, zoomReset, zoomIn]);
+  const extraBtns: HTMLElement[] = [info, zoomOut, zoomReset, zoomIn];
+  if (isSvgFile(path)) {
+    const codeBtn = h("button", "diff-btn", tr("Ver código"));
+    codeBtn.type = "button";
+    codeBtn.onclick = closePreview;
+    extraBtns.unshift(codeBtn);
+  }
+  const head = makeHeader(baseName(path), rel(path), extraBtns);
   const body = h("div", "prev-body prev-img-body");
   body.append(h("div", "prev-msg", tr("Cargando imagen…")));
   root.replaceChildren(head, body);
@@ -192,9 +217,216 @@ export async function openMarkdownPreview(path: string) {
   body.replaceChildren(doc);
 }
 
+export async function openAudioPreview(path: string) {
+  closePreview();
+  const mine = ++token;
+  const root = rootEl();
+  root.hidden = false;
+  window.addEventListener("keydown", onKey, true);
+
+  const info = h("span", "prev-meta", "");
+  const head = makeHeader(baseName(path), rel(path), [info]);
+  const body = h("div", "prev-body prev-media-body");
+  body.append(h("div", "prev-msg", tr("Cargando audio…")));
+  root.replaceChildren(head, body);
+
+  try {
+    const res = await invoke<BytesChunk>("read_file_bytes", { path, offset: 0, maxBytes: 15 * 1024 * 1024 });
+    if (mine !== token) return;
+    const blob = new Blob([base64ToBytes(res.base64) as BlobPart], { type: res.mime });
+    activeBlobUrl = URL.createObjectURL(blob);
+    info.textContent = `${res.mime} · ${formatBytes(res.total_bytes)}`;
+
+    const card = h("div", "prev-audio-card");
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.src = activeBlobUrl;
+    audio.className = "prev-audio";
+    card.append(h("div", "prev-audio-title", baseName(path)), audio);
+    body.replaceChildren(card);
+  } catch (e) {
+    if (mine !== token) return;
+    body.replaceChildren(h("div", "prev-msg", tr("No se pudo cargar el audio: {error}", { error: String(e) })));
+  }
+}
+
+export async function openPdfPreview(path: string) {
+  closePreview();
+  const mine = ++token;
+  const root = rootEl();
+  root.hidden = false;
+  window.addEventListener("keydown", onKey, true);
+
+  const info = h("span", "prev-meta", "");
+  const head = makeHeader(baseName(path), rel(path), [info]);
+  const body = h("div", "prev-body prev-pdf-body");
+  body.append(h("div", "prev-msg", tr("Cargando PDF…")));
+  root.replaceChildren(head, body);
+
+  try {
+    const res = await invoke<BytesChunk>("read_file_bytes", { path, offset: 0, maxBytes: 15 * 1024 * 1024 });
+    if (mine !== token) return;
+    const blob = new Blob([base64ToBytes(res.base64) as BlobPart], { type: "application/pdf" });
+    activeBlobUrl = URL.createObjectURL(blob);
+    info.textContent = `PDF · ${formatBytes(res.total_bytes)}`;
+
+    const frame = document.createElement("iframe");
+    frame.className = "prev-pdf-frame";
+    frame.src = activeBlobUrl;
+    frame.title = baseName(path);
+    body.replaceChildren(frame);
+  } catch (e) {
+    if (mine !== token) return;
+    body.replaceChildren(h("div", "prev-msg", tr("No se pudo cargar el PDF: {error}", { error: String(e) })));
+  }
+}
+
+export async function openCsvPreview(path: string) {
+  closePreview();
+  const mine = ++token;
+  const root = rootEl();
+  root.hidden = false;
+  window.addEventListener("keydown", onKey, true);
+
+  const filterInput = document.createElement("input");
+  filterInput.type = "search";
+  filterInput.className = "prev-csv-filter";
+  filterInput.placeholder = tr("Filtrar filas…");
+
+  const editBtn = h("button", "diff-btn", tr("Volver al editor"));
+  editBtn.type = "button";
+  editBtn.onclick = closePreview;
+
+  const info = h("span", "prev-meta", "");
+  const head = makeHeader(baseName(path), rel(path), [info, filterInput, editBtn]);
+  const body = h("div", "prev-body prev-csv-body");
+  root.replaceChildren(head, body);
+
+  let text = docs.get(path)?.model.getValue();
+  if (text === undefined) {
+    try {
+      text = await invoke<string>("read_file", { path });
+      if (mine !== token) return;
+    } catch (e) {
+      if (mine !== token) return;
+      body.replaceChildren(h("div", "prev-msg", tr("No se pudo leer el archivo: {error}", { error: String(e) })));
+      return;
+    }
+  }
+
+  const delim = path.toLowerCase().endsWith(".tsv") ? "\t" : ",";
+  const parsed = parseCsv(text, delim);
+  let sortCol = -1;
+  let sortAsc = true;
+
+  const renderTable = () => {
+    const q = filterInput.value.trim().toLowerCase();
+    let rows = parsed.rows;
+    if (q) rows = rows.filter((r) => r.some((c) => c.toLowerCase().includes(q)));
+    if (sortCol >= 0) {
+      rows = [...rows].sort((a, b) => {
+        const av = a[sortCol] ?? "";
+        const bv = b[sortCol] ?? "";
+        const numA = Number(av);
+        const numB = Number(bv);
+        const cmp = !Number.isNaN(numA) && !Number.isNaN(numB) && av !== "" && bv !== "" ? numA - numB : av.localeCompare(bv);
+        return sortAsc ? cmp : -cmp;
+      });
+    }
+    info.textContent = tr("{rows} filas · {cols} columnas", { rows: rows.length, cols: parsed.headers.length });
+    const table = h("table", "prev-csv-table");
+    const thead = document.createElement("thead");
+    const trHead = document.createElement("tr");
+    parsed.headers.forEach((col, idx) => {
+      const th = document.createElement("th");
+      th.textContent = sortCol === idx ? `${col} ${sortAsc ? "▲" : "▼"}` : col;
+      th.onclick = () => {
+        if (sortCol === idx) sortAsc = !sortAsc;
+        else {
+          sortCol = idx;
+          sortAsc = true;
+        }
+        renderTable();
+      };
+      trHead.append(th);
+    });
+    thead.append(trHead);
+    const tbody = document.createElement("tbody");
+    const limit = Math.min(rows.length, 2000);
+    for (let i = 0; i < limit; i++) {
+      const trEl = document.createElement("tr");
+      for (let c = 0; c < parsed.headers.length; c++) {
+        const td = document.createElement("td");
+        td.textContent = rows[i][c] ?? "";
+        trEl.append(td);
+      }
+      tbody.append(trEl);
+    }
+    table.append(thead, tbody);
+    body.replaceChildren(table);
+  };
+
+  filterInput.oninput = renderTable;
+  renderTable();
+}
+
+export async function openHexPreview(path: string, initialOffset = 0) {
+  closePreview();
+  const mine = ++token;
+  const root = rootEl();
+  root.hidden = false;
+  window.addEventListener("keydown", onKey, true);
+
+  const PAGE = 16_384;
+  let offset = Math.max(0, initialOffset);
+  let totalBytes = 0;
+
+  const info = h("span", "prev-meta", "");
+  const prevBtn = h("button", "diff-btn", "◀");
+  const nextBtn = h("button", "diff-btn", "▶");
+  prevBtn.type = nextBtn.type = "button";
+  const head = makeHeader(baseName(path), rel(path), [info, prevBtn, nextBtn]);
+  const body = h("div", "prev-body prev-hex-body");
+  root.replaceChildren(head, body);
+
+  const loadPage = async () => {
+    body.replaceChildren(h("div", "prev-msg", tr("Cargando bytes…")));
+    try {
+      const res = await invoke<BytesChunk>("read_file_bytes", { path, offset, maxBytes: PAGE });
+      if (mine !== token) return;
+      totalBytes = res.total_bytes;
+      const bytes = base64ToBytes(res.base64);
+      const lines = formatHexDump(bytes, res.offset, 16);
+      const endByte = res.offset + res.length;
+      info.textContent = `${formatBytes(res.offset)}–${formatBytes(endByte)} / ${formatBytes(totalBytes)}`;
+      prevBtn.disabled = res.offset <= 0;
+      nextBtn.disabled = endByte >= totalBytes;
+
+      const pre = h("pre", "prev-hex");
+      pre.textContent = lines.map((l) => `${l.offset}  ${l.hex}  |${l.ascii}|`).join("\n");
+      body.replaceChildren(pre);
+    } catch (e) {
+      if (mine !== token) return;
+      body.replaceChildren(h("div", "prev-msg", tr("No se pudo leer el archivo binario: {error}", { error: String(e) })));
+    }
+  };
+
+  prevBtn.onclick = () => {
+    offset = Math.max(0, offset - PAGE);
+    void loadPage();
+  };
+  nextBtn.onclick = () => {
+    if (offset + PAGE < totalBytes) {
+      offset += PAGE;
+      void loadPage();
+    }
+  };
+  await loadPage();
+}
+
 export async function openPreviewFor(path: string | null) {
   if (!path) {
-    setStatus(tr("Abre un archivo Markdown o una imagen para previsualizar"));
+    setStatus(tr("Abre un archivo para previsualizar"));
     return;
   }
   if (isImageFile(path)) {
@@ -205,5 +437,17 @@ export async function openPreviewFor(path: string | null) {
     await openMarkdownPreview(path);
     return;
   }
-  setStatus(tr("La vista previa solo está disponible para Markdown e imágenes"));
+  if (isAudioFile(path)) {
+    await openAudioPreview(path);
+    return;
+  }
+  if (isPdfFile(path)) {
+    await openPdfPreview(path);
+    return;
+  }
+  if (isCsvFile(path)) {
+    await openCsvPreview(path);
+    return;
+  }
+  await openHexPreview(path);
 }

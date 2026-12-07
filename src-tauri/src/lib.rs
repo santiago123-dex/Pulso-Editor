@@ -154,6 +154,7 @@ pub fn run() {
             install_cli_command,
             list_files,
             read_file,
+            read_file_bytes,
             read_image_file,
             read_theme_file,
             catalog::catalog_get,

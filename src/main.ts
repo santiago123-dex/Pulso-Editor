@@ -68,7 +68,7 @@ import { detectDocEncoding, encodingLabel, getDocEncoding, openEncodingPicker } 
 import { sendActiveHttpRequest } from "./httpClientView";
 import { initNotificationsUI, toggleNotificationsPopover } from "./notifications";
 import { closeDiff } from "./diffView";
-import { closePreview, openPreviewFor } from "./preview";
+import { closePreview, openHexPreview, openPreviewFor } from "./preview";
 import { isOnboardingDone, openOnboarding, shouldShowOnboarding } from "./onboarding";
 import { initIssues, loadIssues } from "./issues";
 import { initProblems, resetProjectProblems, runProjectProblemsCheck, setProblemsVisible } from "./problems";
@@ -1042,8 +1042,17 @@ register(
     id: "view.preview",
     label: t("Ver: Vista previa de Markdown o imagen"),
     key: "Ctrl+Shift+V",
-    keywords: "preview vista previa markdown imagen svg png",
+    keywords: "preview vista previa markdown imagen svg png pdf audio csv hex",
     run: () => void openPreviewFor(activePath()),
+  },
+  {
+    id: "view.hex",
+    label: t("Ver: Abrir visor hexadecimal (Hex)"),
+    keywords: "hex binario bytes dump preview visor",
+    run: () => {
+      const p = activePath();
+      if (p) void openHexPreview(p);
+    },
   },
   { id: "view.settings", label: t("Ver: Configuración"), key: "Ctrl+,", run: () => showView("settings") },
   { id: "view.zoomIn", label: t("Ver: Aumentar la fuente"), key: "Ctrl+=", run: zoom(1) },
