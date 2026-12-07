@@ -94,7 +94,7 @@ struct ExtensionsStateFile {
 /// Almacena rutas elegidas por diálogo nativo pendientes de confirmar por el usuario.
 #[derive(Default)]
 pub struct ExtensionState {
-    pending_installs: Mutex<HashMap<String, PathBuf>>,
+    pub(crate) pending_installs: Mutex<HashMap<String, PathBuf>>,
 }
 
 pub fn is_valid_ext_id(id: &str) -> bool {
@@ -237,11 +237,26 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), String> {
 pub fn install_extension_into(root: &Path, src_dir: &Path) -> Result<InstalledExtension, String> {
     let raw = fs::read_to_string(src_dir.join("manifest.json")).map_err(|_| tr("La carpeta elegida no contiene un archivo manifest.json.").to_string())?;
     let manifest = validate_manifest(&raw)?;
+    fs::create_dir_all(root).map_err(|e| e.to_string())?;
+    let staging = root.join(format!(".staging-{}-{}", manifest.id, std::process::id()));
+    if staging.exists() {
+        let _ = fs::remove_dir_all(&staging);
+    }
+    if let Err(e) = copy_dir_recursive(src_dir, &staging) {
+        let _ = fs::remove_dir_all(&staging);
+        return Err(e);
+    }
     let dest = root.join(&manifest.id);
     if dest.exists() {
-        fs::remove_dir_all(&dest).map_err(|e| e.to_string())?;
+        if let Err(e) = fs::remove_dir_all(&dest) {
+            let _ = fs::remove_dir_all(&staging);
+            return Err(e.to_string());
+        }
     }
-    copy_dir_recursive(src_dir, &dest)?;
+    if let Err(e) = fs::rename(&staging, &dest) {
+        let _ = fs::remove_dir_all(&staging);
+        return Err(e.to_string());
+    }
     let mut st = load_state_in(root);
     st.enabled.insert(manifest.id.clone(), true);
     save_state_in(root, &st)?;

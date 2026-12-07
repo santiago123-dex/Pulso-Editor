@@ -1876,4 +1876,9 @@ export const en: Record<string, string> = {
   "Error HTTP: {error}": "HTTP error: {error}",
   "Issues: Abrir el tablero kanban local": "Issues: Open local kanban board",
   "HTTP: Enviar petición bajo el cursor": "HTTP: Send request under cursor",
+  // Tarea 6: Importador .vsix
+  "Importar .vsix…": "Import .vsix…",
+  "Importar paquete .vsix": "Import .vsix package",
+  "Importar e instalar": "Import and install",
+  "Extensiones: Importar paquete .vsix de VS Code…": "Extensions: Import VS Code .vsix package…",
 };

@@ -46,6 +46,7 @@ pub mod termchat;
 pub mod termui;
 mod themes;
 mod userconf;
+mod vsix;
 mod workspace;
 
 pub(crate) use files::*;
@@ -274,6 +275,7 @@ pub fn run() {
             extensions::ext_uninstall,
             extensions::ext_pick_for_install,
             extensions::ext_confirm_install,
+            vsix::ext_pick_vsix_for_install,
             http_client::http_send_request,
             format::format_with_tool,
             encoding::detect_file_encoding,

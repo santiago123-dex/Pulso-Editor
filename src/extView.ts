@@ -257,6 +257,29 @@ export async function installExtensionFromFolder() {
   }
 }
 
+export async function installExtensionFromVsix() {
+  if (!inTauri) return;
+  try {
+    const preview = await invoke<InstallPreview | null>("ext_pick_vsix_for_install");
+    if (!preview) return;
+    const r = await showDialog({
+      title: t("Importar paquete .vsix"),
+      message: formatInstallConsent(preview.manifest),
+      buttons: [
+        { label: t("Cancelar"), value: "cancel" },
+        { label: t("Importar e instalar"), value: "install", primary: true },
+      ],
+    });
+    if (r !== "install") return;
+    const installed = await invoke<InstalledExtension>("ext_confirm_install", { token: preview.token });
+    setStatus(t("Extensión «{name}» instalada.", { name: installed.manifest.name }), 4000);
+    activeTab = "installed";
+    await refreshExtensions();
+  } catch (e) {
+    setStatus(String(e), 6000);
+  }
+}
+
 export function setExtensionsVisible(on: boolean) {
   if (on) void refreshExtensions();
 }
@@ -287,6 +310,8 @@ export function initExtensions() {
   }
   const installBtn = document.getElementById("ext-install");
   if (installBtn) installBtn.onclick = () => void installExtensionFromFolder();
+  const vsixBtn = document.getElementById("ext-import-vsix");
+  if (vsixBtn) vsixBtn.onclick = () => void installExtensionFromVsix();
   const refreshBtn = document.getElementById("ext-refresh");
   if (refreshBtn) refreshBtn.onclick = () => void refreshExtensions();
   renderExtensions();
