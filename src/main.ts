@@ -87,6 +87,8 @@ import {
 import { initExtensions, installExtensionFromFolder, installExtensionFromVsix, setExtensionsVisible } from "./extView";
 import { renderBreadcrumbs } from "./breadcrumbs";
 import { initZenMode, toggleZenMode } from "./zenMode";
+import { getLayoutDock, initLayoutDock, resetLayoutDock, togglePanelDock, toggleSidebarSide } from "./layoutDock";
+import { getChatTransport, setChatTransport } from "./chatTransport";
 import { initConflictHelper } from "./conflictHelper";
 import { initInlineCompletions, resetInlineAiBackoff } from "./inlineCompletion";
 import { pickScript } from "./scripts";
@@ -239,7 +241,10 @@ const resizer = $("resizer");
 resizer.onmousedown = (e) => {
   e.preventDefault();
   resizer.classList.add("dragging");
-  const move = (ev: MouseEvent) => $("app").style.setProperty("--sidebar-w", `${Math.min(600, Math.max(180, ev.clientX - 48))}px`);
+  const move = (ev: MouseEvent) => {
+    const raw = getLayoutDock().sidebarSide === "right" ? window.innerWidth - ev.clientX - 52 : ev.clientX - 48;
+    $("app").style.setProperty("--sidebar-w", `${Math.min(600, Math.max(180, raw))}px`);
+  };
   const up = () => {
     resizer.classList.remove("dragging");
     window.removeEventListener("mousemove", move);
@@ -809,6 +814,43 @@ register(
     key: "Ctrl+Alt+Z",
     keywords: "zen enfoque concentracion pantalla completa ocultar barras",
     run: toggleZenMode,
+  },
+  {
+    id: "layout.toggleSidebarSide",
+    label: t("Ver: Mover barra lateral a izquierda / derecha"),
+    keywords: "layout sidebar barra lateral izquierda derecha dock",
+    run: () => {
+      toggleSidebarSide();
+    },
+  },
+  {
+    id: "layout.togglePanelDock",
+    label: t("Ver: Acoplar panel de terminal abajo / derecha"),
+    keywords: "layout panel terminal dock derecha abajo",
+    run: () => {
+      togglePanelDock();
+    },
+  },
+  {
+    id: "layout.resetDock",
+    label: t("Ver: Restablecer disposición de paneles"),
+    keywords: "layout reset dock paneles restaurar",
+    run: () => resetLayoutDock(),
+  },
+  {
+    id: "chat.toggleTransport",
+    label: t("Chat: Alternar transporte (GitHub / Local .pulso/chat.json)"),
+    keywords: "chat transporte github local offline equipo",
+    run: () => {
+      const next = getChatTransport() === "github" ? "local" : "github";
+      setChatTransport(next);
+      setStatus(
+        next === "local"
+          ? t("Chat configurado en modo local (.pulso/chat.json, sin correos de GitHub)")
+          : t("Chat configurado con GitHub Issues"),
+        4000,
+      );
+    },
   },
   {
     id: "view.activityCustomize",
@@ -1546,6 +1588,7 @@ void (async () => {
     });
     syncSettingsUI();
     initNotificationsUI();
+    initLayoutDock(startupSession?.root ?? startupLastRoot);
     rerenderGroups();
     if (!inTauri) return;
     const windowFolder = new URLSearchParams(window.location.search).get("folder");
