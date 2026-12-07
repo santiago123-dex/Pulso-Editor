@@ -1881,17 +1881,59 @@ export const en: Record<string, string> = {
   "Importar paquete .vsix": "Import .vsix package",
   "Importar e instalar": "Import and install",
   "Extensiones: Importar paquete .vsix de VS Code…": "Extensions: Import VS Code .vsix package…",
-  // Tarea 7: Layout flexible y Transporte de Chat desacoplado
-  "Barra lateral movida a la derecha": "Sidebar moved to the right",
-  "Barra lateral movida a la izquierda": "Sidebar moved to the left",
-  "Panel acoplado a la derecha": "Panel docked to the right",
-  "Panel acoplado abajo": "Panel docked to the bottom",
-  "Disposición de paneles restablecida": "Panel layout reset",
-  "Ver: Mover barra lateral a izquierda / derecha": "View: Move sidebar left / right",
-  "Ver: Acoplar panel de terminal abajo / derecha": "View: Dock terminal panel bottom / right",
-  "Ver: Restablecer disposición de paneles": "View: Reset panel layout",
-  "Chat: Alternar transporte (GitHub / Local .pulso/chat.json)": "Chat: Toggle transport (GitHub / Local .pulso/chat.json)",
-  "Chat configurado en modo local (.pulso/chat.json, sin correos de GitHub)":
-    "Chat set to local mode (.pulso/chat.json, no GitHub emails)",
-  "Chat configurado con GitHub Issues": "Chat set to GitHub Issues",
+  // Settings Hub ampliado (IA, Servidores, Extensiones, Vista previa terminal, Legal)
+  "Vista previa": "Preview",
+  "Refleja al instante la fuente, el tamaño y el estilo del cursor.": "Instantly reflects font, size, and cursor style.",
+  "IA y Agente": "AI & Agent",
+  "Centraliza proveedores de modelos, permisos de comandos, skills, memoria y servidores MCP.":
+    "Centralizes model providers, command permissions, skills, memory, and MCP servers.",
+  "Muestra sugerencias fantasma mientras escribes usando el proveedor configurado.":
+    "Shows ghost suggestions while typing using your configured provider.",
+  "Traspaso de contexto entre modelos": "Cross-model context handoff",
+  "Conserva un resumen estructurado al cambiar de proveedor o modelo en una conversación.":
+    "Keeps a structured summary when switching providers or models in a conversation.",
+  "Proveedores y claves API": "Providers & API keys",
+  "Conecta OpenAI, Anthropic, Google, OpenRouter, Ollama o cualquier API compatible (claves en el almacén seguro del sistema).":
+    "Connect OpenAI, Anthropic, Google, OpenRouter, Ollama, or any compatible API (keys stored in your system credential manager).",
+  "Gestionar proveedores…": "Manage providers…",
+  "Instrucciones, skills y subagentes": "Instructions, skills & subagents",
+  "Revisa AGENTS.md, skills y subagentes cargados en el proyecto actual.":
+    "Review AGENTS.md, skills, and subagents loaded for the current project.",
+  "Ver configuración del agente…": "View agent setup…",
+  "Permisos y comandos del agente": "Agent permissions & commands",
+  "Administra las reglas de permitir/denegar comandos para el proyecto abierto.":
+    "Manage allow/deny command rules for the open project.",
+  "Abrir reglas de permisos…": "Open permission rules…",
+  "Memoria del agente": "Agent memory",
+  "Consulta o elimina las notas persistentes que el agente recuerda de este proyecto.":
+    "Inspect or delete persistent notes the agent remembers for this project.",
+  "Ver memoria…": "View memory…",
+  "Servidores MCP": "MCP servers",
+  "Inspecciona los servidores MCP conectados y sus herramientas disponibles.":
+    "Inspect connected MCP servers and their available tools.",
+  "Ver servidores MCP…": "View MCP servers…",
+  "Servidores y Rendimiento": "Servers & Performance",
+  "Inteligencia de lenguaje (LSP), formateadores externos y opciones de guardado.":
+    "Language intelligence (LSP), external formatters, and save options.",
+  "Servidor de lenguaje (LSP)": "Language server (LSP)",
+  "Reinicia el servidor nativo de TypeScript/JavaScript o el LSP activo si los diagnósticos quedaron desactualizados.":
+    "Restarts the native TypeScript/JavaScript server or active LSP if diagnostics become stale.",
+  "Reiniciar LSP": "Restart LSP",
+  "Analizar proyecto": "Analyze project",
+  "Usa el servidor LSP y, si no hay formateo LSP activo, detecta automáticamente Biome, Prettier, rustfmt, Ruff o gofmt.":
+    "Uses the LSP server and, when unavailable, automatically detects Biome, Prettier, rustfmt, Ruff, or gofmt.",
+  "Guardado automático": "Auto Save",
+  "Guarda los archivos modificados tras una breve pausa de escritura.": "Saves modified files after a short typing pause.",
+  "Activa las extensiones oficiales integradas de Pulso o importa paquetes .vsix de VS Code.":
+    "Enable Pulso's built-in official extensions or import VS Code .vsix packages.",
+  "Instalar o importar": "Install or import",
+  "Importa temas y snippets desde un paquete .vsix de VS Code o instala una extensión desde carpeta.":
+    "Import themes and snippets from a VS Code .vsix package or install an extension from a folder.",
+  "Extensiones integradas": "Built-in extensions",
+  "Incluidas con Pulso (0 descargas). Los cambios se aplican al instante.":
+    "Bundled with Pulso (0 downloads). Changes apply immediately.",
+  "Ver novedades": "What's new",
+  "Licencia y avisos legales": "License & legal notices",
+  "Software de código abierto bajo licencia MIT. Consulta LICENSE y THIRD-PARTY-NOTICES.md.":
+    "Open-source software under the MIT License. See LICENSE and THIRD-PARTY-NOTICES.md.",
 };
