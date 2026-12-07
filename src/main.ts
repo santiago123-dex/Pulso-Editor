@@ -84,7 +84,7 @@ import {
   stopDebug,
   toggleCurrentBreakpoint,
 } from "./debugView";
-import { initExtensions, installExtensionFromFolder, setExtensionsVisible } from "./extView";
+import { initExtensions, installExtensionFromFolder, installExtensionFromVsix, setExtensionsVisible } from "./extView";
 import { renderBreadcrumbs } from "./breadcrumbs";
 import { initZenMode, toggleZenMode } from "./zenMode";
 import { initConflictHelper } from "./conflictHelper";
@@ -1211,6 +1211,15 @@ register(
     run: () => {
       showView("extensions");
       void installExtensionFromFolder();
+    },
+  },
+  {
+    id: "extensions.importVsix",
+    label: t("Extensiones: Importar paquete .vsix de VS Code…"),
+    keywords: "vsix vscode importar extension tema snippet",
+    run: () => {
+      showView("extensions");
+      void installExtensionFromVsix();
     },
   },
 );

@@ -40,6 +40,8 @@ tauri-plugin-single-instance = "2"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 ignore = "0.4"
 tauri-plugin-updater = "2"
+# Descompresión segura de paquetes .vsix. Ya estaba en el árbol por tauri-plugin-updater.
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
