@@ -22,6 +22,7 @@ pub mod aichat;
 pub mod catalog;
 pub mod chatcrypt;
 mod cli;
+mod encoding;
 mod files;
 mod format;
 pub mod fsguard;
@@ -274,7 +275,10 @@ pub fn run() {
             extensions::ext_pick_for_install,
             extensions::ext_confirm_install,
             http_client::http_send_request,
-            format::format_with_tool
+            format::format_with_tool,
+            encoding::detect_file_encoding,
+            encoding::read_file_with_encoding,
+            encoding::write_file_with_encoding
         ])
         .build(app_context())
         .expect("error al iniciar Pulso Editor")
