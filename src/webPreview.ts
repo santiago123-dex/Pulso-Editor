@@ -115,7 +115,12 @@ function syncNativeBounds(): void {
   const args = { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
   if (lastNativeUrl !== active.url) {
     lastNativeUrl = active.url;
-    void invoke("browser_navigate", { url: active.url, ...args }).catch(() => {});
+    void invoke("browser_navigate", { url: active.url, ...args }).catch((err) => {
+      lastNativeUrl = "";
+      const holder = activeStageEl?.querySelector<HTMLElement>(".bp-native-placeholder");
+      if (holder) holder.textContent = String(err);
+      setStatus(String(err), 5000);
+    });
   } else {
     void invoke("browser_set_bounds", args).catch(() => {});
     void invoke("browser_show").catch(() => {});
@@ -451,6 +456,7 @@ function renderBrowserPanel(): void {
       boundsObserver = new ResizeObserver(() => syncNativeBounds());
       boundsObserver.observe(stage);
       requestAnimationFrame(() => syncNativeBounds());
+      window.setTimeout(() => syncNativeBounds(), 190);
       return;
     }
 
