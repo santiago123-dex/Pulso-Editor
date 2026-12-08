@@ -1859,17 +1859,27 @@ export const en: Record<string, string> = {
   "No se pudo leer el archivo binario: {error}": "Could not read binary file: {error}",
   "Abre un archivo para previsualizar": "Open a file to preview",
   "Ver: Abrir visor hexadecimal (Hex)": "View: Open hexadecimal viewer (Hex)",
-  // Tarea 4: Live Browser Preview (localhost)
+  // Tarea 4: Live Browser Preview (localhost) y Panel de Navegador estilo Scrakk
   "URL local (localhost)": "Local URL (localhost)",
   "Recargar vista previa": "Reload preview",
   "Escritorio": "Desktop",
-  "Abrir fuera": "Open externally",
   "Abrir en el navegador del sistema": "Open in system browser",
-  "Puertos rápidos:": "Quick ports:",
   "Vista previa web (localhost)": "Web preview (localhost)",
-  "Solo se permiten direcciones locales (http://localhost o http://127.0.0.1)":
-    "Only local addresses are allowed (http://localhost or http://127.0.0.1)",
   "Ver: Vista previa web (localhost)": "View: Web preview (localhost)",
+  "Navegador integrado": "Integrated browser",
+  "Inicio": "Home",
+  "Nueva pestaña": "New tab",
+  "Buscar en la web o escribir una URL (ej. github.com, 5173)…": "Search the web or type a URL (e.g. github.com, 5173)…",
+  "URL no permitida en el navegador integrado": "URL not allowed in the integrated browser",
+  "Mostrar lado a lado con el editor": "Show side by side with editor",
+  "Maximizar navegador": "Maximize browser",
+  "Cerrar navegador": "Close browser",
+  "Navegador integrado de Pulso": "Pulso Integrated Browser",
+  "Navega documentación, GitHub o tu servidor localhost lado a lado con tu código.":
+    "Browse documentation, GitHub, or your localhost server side by side with your code.",
+  "Accesos rápidos": "Quick links",
+  "Servidores locales": "Local servers",
+  "Cargando {url}…": "Loading {url}…",
   // Tablero local y Cliente HTTP
   "Tablero local": "Local board",
   "Usar tablero local guardado en .pulso/board.json (sin conexión)": "Use local board stored in .pulso/board.json (offline)",

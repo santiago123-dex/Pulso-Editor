@@ -1,4 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
+import {
+  applyEssentialActivityPreset,
+  getActivityItems,
+  onActivityChange,
+  setActivityVisible,
+  showAllActivityButtons,
+} from "./activityBar";
 import { commands } from "./commands";
 import { BUILTIN_EXTENSIONS, loadBuiltinState, setBuiltinEnabled } from "./extBuiltins";
 import { syncBuiltinExtensionsRuntime } from "./extRuntime";
@@ -258,6 +265,43 @@ function buildAppearance() {
       "sintaxis syntax resaltado",
     ),
     row(t("Temas de VS Code"), t("Importa un tema que ya tengas instalado en VS Code o un archivo .json."), imp, "importar vscode theme"),
+    (() => {
+      const box = h("div", "sp-sidebar-icons");
+      const presets = h("div", "sp-inline-actions");
+      const essBtn = h("button", "sp-btn", t("Vista esencial (7)")) as HTMLButtonElement;
+      essBtn.type = "button";
+      essBtn.onclick = () => applyEssentialActivityPreset();
+      const allBtn = h("button", "sp-btn", t("Mostrar todos (12)")) as HTMLButtonElement;
+      allBtn.type = "button";
+      allBtn.onclick = () => showAllActivityButtons();
+      presets.append(essBtn, allBtn);
+
+      const grid = h("div", "sp-inline-actions");
+      grid.style.flexWrap = "wrap";
+      grid.style.marginTop = "8px";
+      const renderChips = () => {
+        grid.replaceChildren();
+        for (const item of getActivityItems()) {
+          const btn = h(
+            "button",
+            `sp-btn${item.visible ? " primary" : ""}`,
+            `${item.visible ? "✓ " : ""}${item.label}`,
+          ) as HTMLButtonElement;
+          btn.type = "button";
+          btn.onclick = () => setActivityVisible(item.id, !item.visible);
+          grid.append(btn);
+        }
+      };
+      onActivityChange(renderChips);
+      syncers.push(renderChips);
+      box.append(presets, grid);
+      return row(
+        t("Iconos visibles en la barra lateral"),
+        t("Elige qué iconos aparecen fijos en la barra lateral. Los ocultos siguen disponibles en el botón «⋯» (Más vistas)."),
+        box,
+        "barra lateral iconos actividad ocultar mostrar esencial",
+      );
+    })(),
   ]);
 }
 
