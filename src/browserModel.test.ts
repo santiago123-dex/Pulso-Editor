@@ -19,7 +19,7 @@ describe("browserModel", () => {
     expect(normalizeBrowserUrl("localhost:3000/app")).toBe("http://localhost:3000/app");
     expect(normalizeBrowserUrl("github.com")).toBe("https://github.com/");
     expect(normalizeBrowserUrl("https://developer.mozilla.org")).toBe("https://developer.mozilla.org/");
-    expect(normalizeBrowserUrl("tauri webview")).toBe("https://duckduckgo.com/?q=tauri%20webview");
+    expect(normalizeBrowserUrl("tauri webview")).toBe("https://www.google.com/search?q=tauri%20webview");
     expect(normalizeBrowserUrl(BROWSER_WELCOME_URL)).toBe(BROWSER_WELCOME_URL);
     expect(normalizeBrowserUrl("javascript:alert(1)")).toBeNull();
     expect(normalizeBrowserUrl("file:///etc/passwd")).toBeNull();

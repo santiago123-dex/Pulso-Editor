@@ -74,14 +74,16 @@ button, select, input { font: inherit; color: inherit; }
   grid-template-columns: var(--browser-w, 44%) var(--gutter) minmax(260px, 1fr) 0 0 52px;
 }
 #app.browser-open.browser-max main,
+#app.browser-open.browser-max #sidebar,
+#app.browser-open.browser-max #resizer,
 #app.browser-open.browser-max #browser-resizer {
   display: none;
 }
 #app.browser-open.browser-max {
-  grid-template-columns: 52px var(--sidebar-w, 260px) var(--gutter) 0 0 1fr;
-}
-#app.browser-open.browser-max.no-sidebar {
   grid-template-columns: 52px 0 0 0 0 1fr;
+}
+#app.browser-open.browser-max.sidebar-right {
+  grid-template-columns: 1fr 0 0 0 0 52px;
 }
 #browser-resizer {
   grid-area: bres;
