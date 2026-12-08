@@ -1936,4 +1936,17 @@ export const en: Record<string, string> = {
   "Licencia y avisos legales": "License & legal notices",
   "Software de código abierto bajo licencia MIT. Consulta LICENSE y THIRD-PARTY-NOTICES.md.":
     "Open-source software under the MIT License. See LICENSE and THIRD-PARTY-NOTICES.md.",
+  // Layout flexible y Transporte de Chat desacoplado
+  "Barra lateral movida a la derecha": "Sidebar moved to the right",
+  "Barra lateral movida a la izquierda": "Sidebar moved to the left",
+  "Panel acoplado a la derecha": "Panel docked to the right",
+  "Panel acoplado abajo": "Panel docked to the bottom",
+  "Disposición de paneles restablecida": "Panel layout reset",
+  "Ver: Mover barra lateral a izquierda / derecha": "View: Move sidebar left / right",
+  "Ver: Acoplar panel de terminal abajo / derecha": "View: Dock terminal panel bottom / right",
+  "Ver: Restablecer disposición de paneles": "View: Reset panel layout",
+  "Chat: Alternar transporte (GitHub / Local .pulso/chat.json)": "Chat: Toggle transport (GitHub / Local .pulso/chat.json)",
+  "Chat configurado en modo local (.pulso/chat.json, sin correos de GitHub)":
+    "Chat set to local mode (.pulso/chat.json, no GitHub emails)",
+  "Chat configurado con GitHub Issues": "Chat set to GitHub Issues",
 };

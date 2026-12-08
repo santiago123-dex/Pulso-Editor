@@ -348,8 +348,100 @@ fn spawn_language_server(app: &AppHandle, root: &str, server_key: &str) -> Resul
                 .map_err(|_| tr("No se encontró clangd. Instala LLVM/clangd para activar la inteligencia de C y C++.").to_string())?;
             Ok((child, "external", None, None))
         }
-        _ => Err(tr("Servidor de lenguaje no soportado").into()),
+        "java" => {
+            let child = spawn_first_available(&[("jdtls".to_string(), &[][..])], root)
+                .map_err(|_| "No se encontró jdtls (Eclipse JDT Language Server) en el PATH.".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        "csharp" => {
+            let candidates: Vec<(String, &[&str])> = vec![("csharp-ls".to_string(), &[][..]), ("omnisharp".to_string(), &["--languageserver"][..])];
+            let child = spawn_first_available(&candidates, root).map_err(|_| "No se encontró csharp-ls ni OmniSharp para C#.".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        "php" => {
+            let candidates: Vec<(String, &[&str])> = vec![("intelephense".to_string(), &["--stdio"][..]), ("phpactor".to_string(), &["language-server"][..])];
+            let child = spawn_first_available(&candidates, root).map_err(|_| "No se encontró intelephense ni phpactor para PHP.".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        "ruby" => {
+            let candidates: Vec<(String, &[&str])> = vec![("ruby-lsp".to_string(), &[][..]), ("solargraph".to_string(), &["stdio"][..])];
+            let child = spawn_first_available(&candidates, root).map_err(|_| "No se encontró ruby-lsp ni solargraph para Ruby.".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        "kotlin" => {
+            let child = spawn_first_available(&[("kotlin-language-server".to_string(), &[][..])], root)
+                .map_err(|_| "No se encontró kotlin-language-server para Kotlin.".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        "dart" => {
+            let child = spawn_first_available(&[("dart".to_string(), &["language-server", "--protocol=lsp"][..])], root)
+                .map_err(|_| "No se encontró el SDK de Dart (`dart language-server`).".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        "vue" => {
+            let child = spawn_first_available(&[("vue-language-server".to_string(), &["--stdio"][..])], root)
+                .map_err(|_| "No se encontró vue-language-server (@vue/language-server).".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        "svelte" => {
+            let child = spawn_first_available(&[("svelteserver".to_string(), &["--stdio"][..])], root)
+                .map_err(|_| "No se encontró svelteserver (svelte-language-server).".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        "bash" => {
+            let child = spawn_first_available(&[("bash-language-server".to_string(), &["start"][..])], root)
+                .map_err(|_| "No se encontró bash-language-server.".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        "yaml" => {
+            let child = spawn_first_available(&[("yaml-language-server".to_string(), &["--stdio"][..])], root)
+                .map_err(|_| "No se encontró yaml-language-server.".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        "toml" => {
+            let child =
+                spawn_first_available(&[("taplo".to_string(), &["lsp", "stdio"][..])], root).map_err(|_| "No se encontró taplo para TOML.".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        "lua" => {
+            let child = spawn_first_available(&[("lua-language-server".to_string(), &[][..])], root)
+                .map_err(|_| "No se encontró lua-language-server para Lua.".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        "zig" => {
+            let child = spawn_first_available(&[("zls".to_string(), &[][..])], root).map_err(|_| "No se encontró zls (Zig Language Server).".to_string())?;
+            Ok((child, "external", None, None))
+        }
+        other => spawn_custom_project_lsp(root, other),
     }
+}
+
+/// Busca un servidor LSP personalizado en `.pulso/settings.json` bajo `"lspServers": { "<id>": { "command": "...", "args": [...] } }`.
+fn resolve_custom_lsp_spec(root: &Path, server_key: &str) -> Option<(String, Vec<String>)> {
+    let raw = std::fs::read_to_string(root.join(".pulso").join("settings.json")).ok()?;
+    let val: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    let entry = val.get("lspServers")?.get(server_key)?;
+    let cmd = entry.get("command")?.as_str()?.trim();
+    if cmd.is_empty() || cmd.contains("..") || cmd.contains('\0') {
+        return None;
+    }
+    let args = entry.get("args").and_then(|a| a.as_array()).map(|arr| arr.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
+    Some((cmd.to_string(), args))
+}
+
+fn spawn_custom_project_lsp(root: &str, server_key: &str) -> Result<(Child, &'static str, Option<String>, Option<String>), String> {
+    let Some((cmd, args)) = resolve_custom_lsp_spec(Path::new(root), server_key) else {
+        return Err(tr("Servidor de lenguaje no soportado").into());
+    };
+    let mut c = std::process::Command::new(&cmd);
+    c.args(&args).current_dir(root).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000);
+    }
+    let child = c.spawn().map_err(|e| format!("No se pudo iniciar el servidor LSP personalizado «{cmd}»: {e}"))?;
+    Ok((child, "external", None, None))
 }
 
 #[tauri::command]
