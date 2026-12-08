@@ -38,8 +38,10 @@ export interface Settings {
   inlineAiEnabled: boolean;
   /** Al cambiar de proveedor, seguir la misma conversación (pidiendo permiso antes de compartirla). */
   aiHandoff: boolean;
-  /** Modelo de Ollama para autocompletado en línea; vacío = automático. */
+  /** Modelo para autocompletado y edición en línea; vacío = automático. */
   inlineAiModel: string;
+  /** Endpoint OpenAI-compatible para IA en línea (Pulso Cloud, Groq, OpenRouter…); vacío = Ollama local. */
+  inlineAiEndpoint: string;
   /** Shell de la terminal integrada (id); vacío = la recomendada. */
   terminalShell: string;
   /** Fuente de la terminal; vacío = Nerd Fonts habituales y luego la del editor. */
@@ -88,6 +90,7 @@ export const DEFAULTS: Settings = {
   inlineAiEnabled: true,
   aiHandoff: true,
   inlineAiModel: "",
+  inlineAiEndpoint: "",
   terminalShell: "",
   terminalFont: "",
   terminalFontSize: 0,

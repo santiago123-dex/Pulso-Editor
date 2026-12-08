@@ -46,6 +46,7 @@ export function initInlineCompletions() {
           suffix: ctx.suffix,
           language: model.getLanguageId(),
           model: state.settings.inlineAiModel || "",
+          endpoint: state.settings.inlineAiEndpoint || "",
         });
         if (token.isCancellationRequested || !suggestion) return { items: [] };
         return {

@@ -201,6 +201,7 @@ export function openInlineEdit(onFallbackToChat?: (prompt: string) => void): voi
         after,
         language: langId,
         model: state.settings.inlineAiModel || "",
+        endpoint: state.settings.inlineAiEndpoint || "",
       });
       renderProposal(result);
     } catch (err) {

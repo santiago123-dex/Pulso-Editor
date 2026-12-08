@@ -1,7 +1,9 @@
+import { invoke } from "@tauri-apps/api/core";
 import { commands } from "./commands";
 import { BUILTIN_EXTENSIONS, loadBuiltinState, setBuiltinEnabled } from "./extBuiltins";
 import { syncBuiltinExtensionsRuntime } from "./extRuntime";
 import { t } from "./i18n";
+import { resetInlineAiBackoff } from "./inlineCompletion";
 import { disconnectGithub, getAccount, hasToken, refreshAccount, setToken } from "./github";
 import { connectFlow } from "./githubConnect";
 import { buildKeybindings } from "./keybindingsView";
@@ -463,16 +465,88 @@ function buildEditor() {
       modelInput.spellcheck = false;
       modelInput.onchange = () => {
         state.settings.inlineAiModel = modelInput.value.trim();
+        resetInlineAiBackoff();
         commit();
       };
       syncers.push(() => {
         modelInput.value = state.settings.inlineAiModel || "";
       });
       return row(
-        t("Modelo de Ollama para autocompletado"),
-        t("Déjalo vacío para elegir automáticamente el mejor modelo de código instalado en Ollama."),
+        t("Modelo de IA en línea (Tab / Ctrl+K)"),
+        t("Déjalo vacío para elegir automáticamente en Ollama o usar el modelo por defecto del endpoint."),
         modelInput,
-        "ollama modelo autocompletado ia",
+        "ollama modelo autocompletado ia pulso cloud",
+      );
+    })(),
+    (() => {
+      const epInput = document.createElement("input");
+      epInput.id = "st-inline-ai-endpoint";
+      epInput.type = "url";
+      epInput.placeholder = t("Vacío = Ollama local (ej. https://api.pulso.dev/v1)");
+      epInput.spellcheck = false;
+      epInput.onchange = () => {
+        state.settings.inlineAiEndpoint = epInput.value.trim();
+        resetInlineAiBackoff();
+        commit();
+      };
+      syncers.push(() => {
+        epInput.value = state.settings.inlineAiEndpoint || "";
+      });
+      return row(
+        t("Endpoint de IA en línea (Pulso Cloud / OpenAI compatible)"),
+        t("Conecta Tab y Ctrl+K a un servidor propio o compatible con OpenAI (/chat/completions). Vacío usa Ollama local."),
+        epInput,
+        "pulso cloud endpoint openai groq openrouter inline tab ctrl k",
+      );
+    })(),
+    (() => {
+      const wrap = h("div", "sp-inline-actions");
+      const keyInput = document.createElement("input");
+      keyInput.id = "st-inline-ai-key";
+      keyInput.type = "password";
+      keyInput.placeholder = t("sk-… (guardada en el almacén seguro)");
+      keyInput.autocomplete = "off";
+      const saveBtn = h("button", "sp-btn", t("Guardar")) as HTMLButtonElement;
+      saveBtn.type = "button";
+      const clearBtn = h("button", "sp-btn", t("Borrar")) as HTMLButtonElement;
+      clearBtn.type = "button";
+      const refreshKeyState = async () => {
+        if (!("__TAURI_INTERNALS__" in window)) return;
+        const has = await invoke<boolean>("ai_inline_has_api_key").catch(() => false);
+        keyInput.placeholder = has ? t("Clave guardada en el almacén seguro") : t("sk-… (guardada en el almacén seguro)");
+        clearBtn.disabled = !has;
+      };
+      saveBtn.onclick = async () => {
+        const val = keyInput.value.trim();
+        if (!val) return;
+        try {
+          await invoke("ai_inline_set_api_key", { key: val });
+          keyInput.value = "";
+          resetInlineAiBackoff();
+          setStatus(t("Clave del endpoint de IA guardada en el almacén seguro"), 3500);
+          void refreshKeyState();
+        } catch (err) {
+          setStatus(String(err), 4000);
+        }
+      };
+      clearBtn.onclick = async () => {
+        try {
+          await invoke("ai_inline_clear_api_key");
+          keyInput.value = "";
+          resetInlineAiBackoff();
+          setStatus(t("Clave del endpoint de IA eliminada"), 3000);
+          void refreshKeyState();
+        } catch (err) {
+          setStatus(String(err), 4000);
+        }
+      };
+      syncers.push(() => void refreshKeyState());
+      wrap.append(keyInput, saveBtn, clearBtn);
+      return row(
+        t("Clave API del endpoint en línea"),
+        t("Se guarda cifrada en el almacén de credenciales del sistema; la ventana nunca vuelve a leerla."),
+        wrap,
+        "api key clave secreto keyring pulso cloud",
       );
     })(),
   ]);
