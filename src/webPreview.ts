@@ -38,10 +38,33 @@ export function normalizeLocalPreviewUrl(raw: string): string | null {
   }
 }
 
+let webPreviewOpen = false;
+
+function syncBrowserActBtn(active: boolean) {
+  document.querySelector<HTMLElement>('.act[data-view="browser"]')?.classList.toggle("active", active);
+}
+
+export function isWebPreviewOpen(): boolean {
+  const root = document.getElementById("preview-view");
+  return webPreviewOpen && !!root && !root.hidden;
+}
+
+export function toggleWebPreview(initialUrl?: string) {
+  if (isWebPreviewOpen()) {
+    webPreviewOpen = false;
+    syncBrowserActBtn(false);
+    closePreview();
+    return;
+  }
+  openWebPreview(initialUrl);
+}
+
 export function openWebPreview(initialUrl?: string) {
   closePreview();
   const root = $("preview-view");
   root.hidden = false;
+  webPreviewOpen = true;
+  syncBrowserActBtn(true);
 
   const saved = readStorage(STORAGE_URL_KEY) ?? "http://localhost:5173";
   let currentUrl = normalizeLocalPreviewUrl(initialUrl ?? saved) ?? "http://localhost:5173";
@@ -55,6 +78,8 @@ export function openWebPreview(initialUrl?: string) {
     }
   };
   const close = () => {
+    webPreviewOpen = false;
+    syncBrowserActBtn(false);
     window.removeEventListener("keydown", onKey, true);
     closePreview();
   };
