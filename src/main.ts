@@ -91,6 +91,7 @@ import {
 import { initExtensions, installExtensionFromFolder, installExtensionFromVsix, setExtensionsVisible } from "./extView";
 import { renderBreadcrumbs } from "./breadcrumbs";
 import { initZenMode, toggleZenMode } from "./zenMode";
+import { registerExtraMonacoLanguages } from "./monacoLanguages";
 import { getLayoutDock, initLayoutDock, resetLayoutDock, togglePanelDock, toggleSidebarSide } from "./layoutDock";
 import { getChatTransport, setChatTransport } from "./chatTransport";
 import { initConflictHelper } from "./conflictHelper";
@@ -1613,6 +1614,7 @@ void (async () => {
       if (login) setStatus(t("Conectado a GitHub como {login} (con la sesión de Git de este equipo)", { login }), 6000);
     });
     syncSettingsUI();
+    registerExtraMonacoLanguages();
     initNotificationsUI();
     initLayoutDock(startupSession?.root ?? startupLastRoot);
     config.onCompareClipboard = (path: string) => {
