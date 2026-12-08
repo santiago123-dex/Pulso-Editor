@@ -1,6 +1,6 @@
 # Pulso Editor
 
-Pulso es un editor de código de escritorio construido con Tauri, Rust, TypeScript y Monaco. Incluye explorador de archivos, terminal, búsqueda, integración inicial con Git y GitHub, y un servidor de lenguaje para proyectos TypeScript y JavaScript.
+Pulso es un editor de código de escritorio construido con Tauri, Rust, TypeScript y Monaco. Incluye explorador de archivos, terminal integrada, búsqueda y reemplazo (con deshacer masivo), navegación por símbolos (`Ctrl+Shift+O`), integración con Git y GitHub (diffs, historial, culpa en línea, pull requests y tablero Kanban), depurador DAP, agente de IA multi-proveedor con herramientas MCP y acciones en contexto, visores nativos (SVG, Audio, PDF, CSV/TSV, Hex), vista previa en navegador local, sistema de extensiones declarativas con importador `.vsix`, y soporte multi-lenguaje con 18 servidores LSP integrados más configuración personalizada por proyecto.
 
 
 LSP = Language server protocol
