@@ -100,6 +100,67 @@ pub async fn ai_inline_complete(prefix: String, suffix: String, language: String
     Ok(sanitize_completion(raw, &clipped_suffix))
 }
 
+/// Limpia vallas Markdown en respuestas de edición en línea (`Ctrl+K`) conservando la indentación del código.
+pub fn sanitize_inline_edit(raw: &str) -> String {
+    let mut text = raw.replace("\r\n", "\n");
+    let trimmed = text.trim();
+    if let Some(rest) = trimmed.strip_prefix("```") {
+        if let Some(nl) = rest.find('\n') {
+            let after_fence = &rest[nl + 1..];
+            if let Some(end) = after_fence.rfind("```") {
+                text = after_fence[..end].to_string();
+            } else {
+                text = after_fence.to_string();
+            }
+        }
+    }
+    text.trim_end_matches('\n').to_string()
+}
+
+#[tauri::command]
+pub async fn ai_inline_edit(instruction: String, code: String, before: String, after: String, language: String, model: String) -> Result<String, String> {
+    let instr = instruction.trim();
+    if instr.is_empty() {
+        return Err("La instrucción está vacía".to_string());
+    }
+    let base = ollama::base_url();
+    let client = reqwest::Client::builder().user_agent("Pulso-Editor").timeout(Duration::from_secs(30)).build().map_err(|e| e.to_string())?;
+
+    let chosen = resolve_model(&client, &base, &model).await?;
+    let clipped_before = clip_tail(&before, 1600);
+    let clipped_after = clip_head(&after, 1200);
+    let prompt = format!(
+        "Language: {language}\n\n[Context before]\n{clipped_before}\n\n[Selected code to transform]\n{code}\n\n[Context after]\n{clipped_after}\n\n[Instruction]\n{instr}\n\nReturn ONLY the replacement code for [Selected code to transform]. Do not add explanations or markdown fences."
+    );
+
+    let body = json!({
+        "model": chosen,
+        "prompt": prompt,
+        "system": format!(
+            "You are a precise inline code editor for {language}. Output ONLY the exact replacement code. Never include explanations, prose, or markdown code fences."
+        ),
+        "stream": false,
+        "options": {
+            "temperature": 0.1,
+            "num_predict": 1024
+        }
+    });
+
+    let resp = client.post(format!("{base}/api/generate")).json(&body).send().await.map_err(|e| format!("Error consultando Ollama: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("Ollama devolvió HTTP {}", resp.status()));
+    }
+
+    let val: Value = resp.json().await.map_err(|e| e.to_string())?;
+    let raw = val["response"].as_str().unwrap_or("");
+    let cleaned = sanitize_inline_edit(raw);
+    if cleaned.trim().is_empty() {
+        return Err("El modelo no devolvió código de reemplazo".to_string());
+    }
+    Ok(cleaned)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -115,5 +176,12 @@ mod tests {
         let raw = "```ts\nreturn a + b;\n```";
         assert_eq!(sanitize_completion(raw, ""), "return a + b;\n");
         assert_eq!(sanitize_completion("foo(x)", ")"), "foo(x");
+    }
+
+    #[test]
+    fn sanitize_inline_edit_strips_fences_and_preserves_indent() {
+        let raw = "```typescript\n  const x = 1;\n  return x;\n```\n";
+        assert_eq!(sanitize_inline_edit(raw), "  const x = 1;\n  return x;");
+        assert_eq!(sanitize_inline_edit("plain();\n"), "plain();");
     }
 }

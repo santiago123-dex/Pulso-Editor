@@ -256,6 +256,7 @@ pub fn run() {
             git_hunks::git_file_hunks,
             git_hunks::git_apply_hunk,
             inline_ai::ai_inline_complete,
+            inline_ai::ai_inline_edit,
             dap::dap_list_configs,
             dap::dap_create_launch_file,
             dap::dap_launch,
