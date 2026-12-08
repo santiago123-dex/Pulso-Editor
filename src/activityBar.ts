@@ -8,19 +8,26 @@ import {
   toggleActivityVisible,
   type ActivityConfig,
 } from "./activityOrder";
+import { readStorage } from "./core/storage";
 import { t } from "./i18n";
 import { quickPick, setStatus, showMenu, type MenuItem, type PickItem } from "./ui";
 import { $ } from "./util";
+
+const ESSENTIAL_HIDDEN = ["issues", "prs", "chat", "problems", "debug"];
 
 const VIEW_LABELS: Record<string, string> = {
   explorer: t("Explorador"),
   search: t("Buscar"),
   git: t("Control de código fuente"),
-  issues: t("Issues de GitHub"),
   ai: t("Asistente de IA"),
+  browser: t("Navegador web (localhost)"),
+  tests: t("Pruebas"),
+  extensions: t("Extensiones"),
+  issues: t("Issues de GitHub"),
   prs: t("Pull requests"),
   chat: t("Chat del equipo"),
   problems: t("Problemas"),
+  debug: t("Depurador"),
 };
 
 interface Options {
@@ -30,10 +37,43 @@ interface Options {
 
 let barEl: HTMLElement | null = null;
 let spacerEl: HTMLElement | null = null;
+let moreBtnEl: HTMLElement | null = null;
 let defaults: string[] = [];
 const buttons = new Map<string, HTMLElement>();
 let cfg: ActivityConfig = { order: [], hidden: [] };
 let opts: Options | null = null;
+const changeListeners = new Set<() => void>();
+
+function notifyChange() {
+  for (const fn of changeListeners) fn();
+}
+
+export function onActivityChange(fn: () => void): () => void {
+  changeListeners.add(fn);
+  return () => changeListeners.delete(fn);
+}
+
+export function getActivityItems(): Array<{ id: string; label: string; visible: boolean }> {
+  const hidden = new Set(cfg.hidden);
+  return cfg.order.map((id) => ({ id, label: labelOf(id), visible: !hidden.has(id) }));
+}
+
+export function setActivityVisible(id: string, visible: boolean): void {
+  const isHidden = cfg.hidden.includes(id);
+  if ((visible && !isHidden) || (!visible && isHidden)) return;
+  commit(toggleActivityVisible(cfg, id));
+}
+
+export function applyEssentialActivityPreset(): void {
+  const hidden = ESSENTIAL_HIDDEN.filter((id) => defaults.includes(id));
+  commit({ order: [...defaults], hidden });
+  setStatus(t("Barra lateral en vista esencial (7 iconos)"), 3000);
+}
+
+export function showAllActivityButtons(): void {
+  commit({ order: [...cfg.order], hidden: [] });
+  setStatus(t("Todos los iconos de la barra lateral visibles"), 3000);
+}
 
 function labelOf(id: string): string {
   return VIEW_LABELS[id] ?? (buttons.get(id)?.getAttribute("aria-label") || buttons.get(id)?.title || id);
@@ -50,17 +90,22 @@ function visibleButtons(): HTMLElement[] {
 function apply() {
   if (!barEl || !spacerEl) return;
   const hidden = new Set(cfg.hidden);
+  const anchor = moreBtnEl ?? spacerEl;
   for (const id of cfg.order) {
     const btn = buttons.get(id);
     if (!btn) continue;
     btn.hidden = hidden.has(id);
-    barEl.insertBefore(btn, spacerEl);
+    barEl.insertBefore(btn, anchor);
+  }
+  if (moreBtnEl) {
+    moreBtnEl.hidden = cfg.hidden.length === 0;
   }
   const active = opts?.activeView();
   if (active && hidden.has(active)) {
     const fallback = firstVisibleActivity(cfg);
     if (fallback) opts?.onSelect(fallback);
   }
+  notifyChange();
 }
 
 function commit(next: ActivityConfig) {
@@ -112,11 +157,36 @@ export function initActivityBar(options: Options) {
   opts = options;
   barEl = $("activitybar");
   spacerEl = barEl.querySelector<HTMLElement>(".spacer");
+  moreBtnEl = barEl.querySelector<HTMLElement>("#act-more");
   defaults = [];
   buttons.clear();
 
+  const promoteTooltip = (el: HTMLElement) => {
+    const tip = el.getAttribute("title");
+    if (tip) {
+      el.dataset.tip = tip;
+      el.removeAttribute("title");
+    }
+  };
+  if (moreBtnEl) {
+    promoteTooltip(moreBtnEl);
+    moreBtnEl.onclick = () => {
+      const rect = moreBtnEl!.getBoundingClientRect();
+      const hiddenItems: MenuItem[] = cfg.hidden.map((id) => ({
+        label: labelOf(id),
+        run: () => opts?.onSelect(id),
+      }));
+      hiddenItems.push("sep", {
+        label: t("Mostrar todos los iconos"),
+        run: () => showAllActivityButtons(),
+      });
+      showMenu(rect.right + 6, rect.top, hiddenItems);
+    };
+  }
+
   const all = Array.from(barEl.querySelectorAll<HTMLElement>(".act[data-view]"));
   for (const btn of all) {
+    promoteTooltip(btn);
     const id = btn.dataset.view!;
     btn.draggable = false;
     btn.ondragstart = (e) => e.preventDefault();
@@ -240,7 +310,8 @@ export function initActivityBar(options: Options) {
     openMenu(e.clientX, e.clientY, target);
   };
 
-  cfg = loadActivity(defaults);
+  const hasSaved = readStorage("pulso.activityBar") !== null;
+  cfg = hasSaved ? loadActivity(defaults) : normalizeActivity({ order: defaults, hidden: ESSENTIAL_HIDDEN }, defaults);
   apply();
 }
 
