@@ -200,6 +200,7 @@ pub fn run() {
             search_files,
             replace_in_file,
             scan_vscode_themes,
+            read_vscode_user_settings,
             git_status,
             git_remote,
             gitops::git_changes,

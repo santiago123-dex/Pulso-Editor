@@ -71,6 +71,8 @@ import { closeDiff, openDiffRequest } from "./diffView";
 import { openSymbolPicker } from "./symbolPicker";
 import { initAiSelectionActions } from "./aiSelectionActions";
 import { initInlineEditAction, openInlineEdit } from "./inlineEdit";
+import { importVsCodeSettings } from "./vscodeImport";
+import { setTestAiFixHandler } from "./testsView";
 import { prefillAiPrompt, revertLastAgentCheckpoint } from "./aiChat";
 import { undoLastBulkReplace } from "./search";
 import { closePreview, openHexPreview, openPreviewFor } from "./preview";
@@ -859,6 +861,12 @@ register(
     label: t("IA: Revertir último checkpoint del agente"),
     keywords: "ia ai checkpoint revertir rollback deshacer agente",
     run: () => void revertLastAgentCheckpoint(),
+  },
+  {
+    id: "pref.importVsCode",
+    label: t("Configuración: Importar ajustes desde VS Code"),
+    keywords: "vscode importar settings configuracion migrar",
+    run: () => void importVsCodeSettings(),
   },
   {
     id: "layout.toggleSidebarSide",
@@ -1656,6 +1664,10 @@ void (async () => {
       prefillAiPrompt(prompt);
     });
     initInlineEditAction((prompt) => {
+      showView("ai");
+      prefillAiPrompt(prompt);
+    });
+    setTestAiFixHandler((prompt) => {
       showView("ai");
       prefillAiPrompt(prompt);
     });

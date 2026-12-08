@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupTestsByFile, testSummaryLine } from "./testsModel";
+import { buildFailedTestAiPrompt, groupTestsByFile, testSummaryLine } from "./testsModel";
 
 describe("testsModel", () => {
   it("agrupa por archivo poniendo primero los que tienen fallos", () => {
@@ -26,5 +26,17 @@ describe("testsModel", () => {
 
   it("formatea el resumen de ejecución", () => {
     expect(testSummaryLine({ passed: 12, failed: 2, skipped: 1, duration_ms: 1450 })).toBe("12 ✓ · 2 ✖ · 1 ○ · 1.4 s");
+  });
+
+  it("construye el prompt de diagnóstico para una prueba fallida", () => {
+    const prompt = buildFailedTestAiPrompt(
+      { file: "src/app.test.ts", name: "suma correctamente", status: "failed" },
+      "vitest",
+      "Expected 4, got 5",
+    );
+    expect(prompt).toContain("suma correctamente");
+    expect(prompt).toContain("src/app.test.ts");
+    expect(prompt).toContain("vitest");
+    expect(prompt).toContain("Expected 4, got 5");
   });
 });

@@ -2,10 +2,16 @@ import { invoke } from "@tauri-apps/api/core";
 import { openFile } from "./groups";
 import { t } from "./i18n";
 import { fileIcon } from "./icons";
-import { groupTestsByFile, testSummaryLine, type DetectedRunner, type TestRunResult } from "./testsModel";
+import { buildFailedTestAiPrompt, groupTestsByFile, testSummaryLine, type DetectedRunner, type TestRunResult } from "./testsModel";
 import { setStatus } from "./ui";
 import { $, baseName, dirName, h } from "./util";
 import { rel, ws } from "./workspace";
+
+let onFixTestWithAi: ((prompt: string) => void) | null = null;
+/** Registra el manejador para enviar una prueba fallida al panel de IA en 1 clic. */
+export function setTestAiFixHandler(fn: (prompt: string) => void): void {
+  onFixTestWithAi = fn;
+}
 
 let runners: DetectedRunner[] = [];
 let selectedRunner = "";
@@ -187,6 +193,17 @@ function paint() {
         const msg = h("span", "pmsg", c.name);
         const dur = h("span", "pwhere", c.duration_ms != null ? `${c.duration_ms} ms` : "");
         row.append(dot, msg, dur);
+        if (c.status === "failed" && onFixTestWithAi) {
+          const fixBtn = h("button", "icon-btn test-fix-ai", t("Arreglar con IA"));
+          fixBtn.type = "button";
+          fixBtn.title = t("Abrir en el chat de IA para diagnosticar y corregir esta prueba");
+          fixBtn.onclick = (e) => {
+            e.stopPropagation();
+            const prompt = buildFailedTestAiPrompt(c, lastResult?.runner || "tests", lastResult?.output || "");
+            onFixTestWithAi?.(prompt);
+          };
+          row.append(fixBtn);
+        }
         row.title = c.name;
         row.onclick = () => void openFile(c.file);
         box.append(row);
