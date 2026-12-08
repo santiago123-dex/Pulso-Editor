@@ -1379,3 +1379,12 @@ export const startNewConversation = () => {
   S.historyOpen = false;
   newConversation();
 };
+
+/** Precarga una instrucción o fragmento de código en el compositor de IA y le da foco. */
+export function prefillAiPrompt(text: string) {
+  const input = q<HTMLTextAreaElement>(".ai-input");
+  if (!input) return;
+  input.value = text;
+  autosize();
+  input.focus();
+}
