@@ -76,7 +76,7 @@ import { setTestAiFixHandler } from "./testsView";
 import { prefillAiPrompt, revertLastAgentCheckpoint } from "./aiChat";
 import { undoLastBulkReplace } from "./search";
 import { closePreview, openHexPreview, openPreviewFor } from "./preview";
-import { openWebPreview } from "./webPreview";
+import { openWebPreview, toggleWebPreview } from "./webPreview";
 import { isOnboardingDone, openOnboarding, shouldShowOnboarding } from "./onboarding";
 import { initIssues, loadIssues } from "./issues";
 import { initProblems, resetProjectProblems, runProjectProblemsCheck, setProblemsVisible } from "./problems";
@@ -207,9 +207,14 @@ hooks.focusEditor = () => focusedEditor()?.focus();
 type View = "explorer" | "search" | "git" | "issues" | "problems" | "tests" | "debug" | "extensions" | "chat" | "prs" | "ai";
 let currentView: View = "explorer";
 
-function showView(view: View | "settings") {
+function showView(view: View | "settings" | "browser") {
   if (view === "settings") {
     toggleSettings();
+    return;
+  }
+  if (view === "browser") {
+    closeSettings();
+    toggleWebPreview();
     return;
   }
   closeSettings();
@@ -241,7 +246,7 @@ function showView(view: View | "settings") {
   if (view === "git") void refreshScm();
 }
 initActivityBar({
-  onSelect: (view) => showView(view as View | "settings"),
+  onSelect: (view) => showView(view as View | "settings" | "browser"),
   activeView: () => currentView,
 });
 
