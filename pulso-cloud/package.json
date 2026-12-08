@@ -1,0 +1,14 @@
+{
+  "name": "pulso-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Servidor proxy de referencia para Pulso Cloud (router de modelos, cuotas y compatibilidad OpenAI)",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test server.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
