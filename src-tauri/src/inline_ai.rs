@@ -88,6 +88,12 @@ pub fn build_chat_completions_url(endpoint: &str) -> Result<String, String> {
     }
 }
 
+/// Normaliza y valida la URL de estado de cuenta/créditos (`/account`) para Pulso Cloud.
+pub fn build_account_url(endpoint: &str) -> Result<String, String> {
+    let chat_url = build_chat_completions_url(endpoint)?;
+    Ok(chat_url.trim_end_matches("/chat/completions").to_string() + "/account")
+}
+
 /// Extrae el texto generado de una respuesta estándar OpenAI `/chat/completions`.
 pub fn extract_openai_content(val: &Value) -> String {
     if let Some(s) = val["choices"][0]["message"]["content"].as_str() {
@@ -143,6 +149,21 @@ pub async fn ai_inline_clear_api_key() -> Result<(), String> {
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn ai_inline_account_status(endpoint: String) -> Result<Value, String> {
+    let url = build_account_url(&endpoint)?;
+    let client = reqwest::Client::builder().user_agent("Pulso-Editor").timeout(Duration::from_secs(6)).build().map_err(|e| e.to_string())?;
+    let mut req = client.get(url);
+    if let Some(key) = read_inline_api_key() {
+        req = req.bearer_auth(key);
+    }
+    let resp = req.send().await.map_err(|e| format!("No se pudo conectar con Pulso Cloud: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Pulso Cloud devolvió HTTP {}", resp.status()));
+    }
+    resp.json::<Value>().await.map_err(|e| e.to_string())
 }
 
 async fn resolve_model(client: &reqwest::Client, base: &str, requested: &str) -> Result<String, String> {
@@ -323,6 +344,12 @@ mod tests {
         let raw = "```typescript\n  const x = 1;\n  return x;\n```\n";
         assert_eq!(sanitize_inline_edit(raw), "  const x = 1;\n  return x;");
         assert_eq!(sanitize_inline_edit("plain();\n"), "plain();");
+    }
+
+    #[test]
+    fn builds_account_url_from_base_or_chat_completions() {
+        assert_eq!(build_account_url("https://api.pulso.dev/v1").unwrap(), "https://api.pulso.dev/v1/account");
+        assert_eq!(build_account_url("https://api.pulso.dev/v1/chat/completions").unwrap(), "https://api.pulso.dev/v1/account");
     }
 
     #[test]

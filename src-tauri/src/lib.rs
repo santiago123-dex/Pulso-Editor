@@ -261,6 +261,7 @@ pub fn run() {
             inline_ai::ai_inline_set_api_key,
             inline_ai::ai_inline_has_api_key,
             inline_ai::ai_inline_clear_api_key,
+            inline_ai::ai_inline_account_status,
             dap::dap_list_configs,
             dap::dap_create_launch_file,
             dap::dap_launch,

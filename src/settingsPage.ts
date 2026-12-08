@@ -4,6 +4,7 @@ import { BUILTIN_EXTENSIONS, loadBuiltinState, setBuiltinEnabled } from "./extBu
 import { syncBuiltinExtensionsRuntime } from "./extRuntime";
 import { t } from "./i18n";
 import { resetInlineAiBackoff } from "./inlineCompletion";
+import { fetchPulsoCloudAccount, formatCloudCreditsSummary } from "./pulsoCloud";
 import { disconnectGithub, getAccount, hasToken, refreshAccount, setToken } from "./github";
 import { connectFlow } from "./githubConnect";
 import { buildKeybindings } from "./keybindingsView";
@@ -547,6 +548,48 @@ function buildEditor() {
         t("Se guarda cifrada en el almacén de credenciales del sistema; la ventana nunca vuelve a leerla."),
         wrap,
         "api key clave secreto keyring pulso cloud",
+      );
+    })(),
+    (() => {
+      const wrap = h("div", "sp-inline-actions");
+      const statusText = h("span", "sp-hint", t("Sin comprobar"));
+      const checkBtn = h("button", "sp-btn", t("Comprobar cuenta y créditos")) as HTMLButtonElement;
+      checkBtn.type = "button";
+      const fastBtn = h("button", "sp-btn", t("Usar pulso-fast")) as HTMLButtonElement;
+      fastBtn.type = "button";
+      fastBtn.onclick = () => {
+        state.settings.inlineAiModel = "pulso-fast";
+        resetInlineAiBackoff();
+        commit();
+        setStatus(t("Modelo en línea establecido en pulso-fast"), 3000);
+      };
+      checkBtn.onclick = async () => {
+        const ep = (state.settings.inlineAiEndpoint || "").trim();
+        if (!ep) {
+          statusText.textContent = t("Configura primero el endpoint de Pulso Cloud");
+          return;
+        }
+        checkBtn.disabled = true;
+        statusText.textContent = t("Consultando cuenta…");
+        try {
+          const info = await fetchPulsoCloudAccount(ep);
+          if (!info) {
+            statusText.textContent = t("Respuesta no reconocida de /account");
+          } else {
+            statusText.textContent = formatCloudCreditsSummary(info);
+          }
+        } catch (err) {
+          statusText.textContent = String(err);
+        } finally {
+          checkBtn.disabled = false;
+        }
+      };
+      wrap.append(checkBtn, fastBtn, statusText);
+      return row(
+        t("Cuenta y créditos de Pulso Cloud"),
+        t("Comprueba tu plan y saldo disponible en /v1/account usando la clave guardada en el almacén seguro."),
+        wrap,
+        "pulso cloud cuenta creditos plan saldo fast",
       );
     })(),
   ]);

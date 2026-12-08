@@ -2028,4 +2028,15 @@ export const en: Record<string, string> = {
   "Arreglar con IA": "Fix with AI",
   "Abrir en el chat de IA para diagnosticar y corregir esta prueba": "Open in AI chat to diagnose and fix this test",
   "Configuración: Importar ajustes desde VS Code": "Settings: Import settings from VS Code",
+  // Fase D: Pulso Cloud cuenta y créditos
+  "Sin comprobar": "Not checked",
+  "Comprobar cuenta y créditos": "Check account & credits",
+  "Usar pulso-fast": "Use pulso-fast",
+  "Modelo en línea establecido en pulso-fast": "Inline model set to pulso-fast",
+  "Configura primero el endpoint de Pulso Cloud": "Configure the Pulso Cloud endpoint first",
+  "Consultando cuenta…": "Checking account…",
+  "Respuesta no reconocida de /account": "Unrecognized /account response",
+  "Cuenta y créditos de Pulso Cloud": "Pulso Cloud account & credits",
+  "Comprueba tu plan y saldo disponible en /v1/account usando la clave guardada en el almacén seguro.":
+    "Check your plan and remaining balance at /v1/account using the key stored in the system keychain.",
 };
