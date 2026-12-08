@@ -70,7 +70,8 @@ import { initNotificationsUI, toggleNotificationsPopover } from "./notifications
 import { closeDiff, openDiffRequest } from "./diffView";
 import { openSymbolPicker } from "./symbolPicker";
 import { initAiSelectionActions } from "./aiSelectionActions";
-import { prefillAiPrompt } from "./aiChat";
+import { initInlineEditAction, openInlineEdit } from "./inlineEdit";
+import { prefillAiPrompt, revertLastAgentCheckpoint } from "./aiChat";
 import { undoLastBulkReplace } from "./search";
 import { closePreview, openHexPreview, openPreviewFor } from "./preview";
 import { openWebPreview } from "./webPreview";
@@ -841,6 +842,23 @@ register(
       const p = activePath();
       if (p) config.onCompareClipboard?.(p);
     },
+  },
+  {
+    id: "ai.inlineEdit",
+    label: t("Pulso IA: Edición rápida en línea"),
+    key: "Ctrl+K",
+    keywords: "ia ai inline editar edit rapido ctrl k",
+    run: () =>
+      openInlineEdit((prompt) => {
+        showView("ai");
+        prefillAiPrompt(prompt);
+      }),
+  },
+  {
+    id: "ai.revertCheckpoint",
+    label: t("IA: Revertir último checkpoint del agente"),
+    keywords: "ia ai checkpoint revertir rollback deshacer agente",
+    run: () => void revertLastAgentCheckpoint(),
   },
   {
     id: "layout.toggleSidebarSide",
@@ -1634,6 +1652,10 @@ void (async () => {
         .catch(() => setStatus(t("No se pudo leer el portapapeles"), 3500));
     };
     initAiSelectionActions((prompt) => {
+      showView("ai");
+      prefillAiPrompt(prompt);
+    });
+    initInlineEditAction((prompt) => {
       showView("ai");
       prefillAiPrompt(prompt);
     });

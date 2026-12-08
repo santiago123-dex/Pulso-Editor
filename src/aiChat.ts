@@ -27,7 +27,8 @@ import {
   type UserImage,
 } from "./aiModel";
 import { chatsFor, deleteChat, initHistory, loadChats, sameDir, titleFrom } from "./aiStore";
-import { checkExternal } from "./docs";
+import { checkExternal, docs, reloadDoc } from "./docs";
+import { applyCheckpointRestore, createCheckpoint, latestCheckpoint, type AgentCheckpoint } from "./ai/checkpoints";
 import { state } from "./settings";
 import { refreshTree } from "./explorer";
 import { activePath, focusedEditor, openFile } from "./groups";
@@ -551,6 +552,14 @@ function renderBody() {
             };
             box.append(btn);
           }
+          const cp = latestCheckpoint(live.id);
+          if (cp) {
+            const revertBtn = h("button", "ai-touched-file", tr("↺ Revertir cambios"));
+            revertBtn.type = "button";
+            revertBtn.title = tr("Restaura los archivos al estado anterior a este turno");
+            revertBtn.onclick = () => void restoreAgentCheckpoint(cp);
+            box.append(revertBtn);
+          }
           tailNodes.push(box);
         }
         if (c.outcome.denials) {
@@ -763,6 +772,7 @@ async function dispatchPrompt(
     live.approved = { ...live.approved, [to]: earlier };
   }
   apply(live, userEvent(displayText, images, { provider: to, context }));
+  captureTurnCheckpoint(live.id, displayText);
   try {
     // El agente local no guarda sesiones: recibe la conversación anterior (solo el texto) desde aquí.
     const sendModel =
@@ -1387,4 +1397,58 @@ export function prefillAiPrompt(text: string) {
   input.value = text;
   autosize();
   input.focus();
+}
+
+function captureTurnCheckpoint(conversationId: string, label: string): void {
+  const snapshots: Record<string, string> = {};
+  for (const doc of docs.values()) {
+    snapshots[doc.path] = doc.model.getValue();
+  }
+  createCheckpoint(conversationId, label, snapshots);
+}
+
+async function restoreAgentCheckpoint(cp: AgentCheckpoint): Promise<void> {
+  const ok = await showDialog({
+    title: tr("Revertir cambios del agente"),
+    message: tr("Se restaurarán los archivos abiertos al estado previo a «{label}». ¿Deseas continuar?", { label: cp.label }),
+    buttons: [
+      { value: "ok", label: tr("Revertir"), primary: true },
+      { value: "cancel", label: tr("Cancelar") },
+    ],
+  });
+  if (ok !== "ok") return;
+  const { restored, failed } = await applyCheckpointRestore(cp, {
+    readCurrent: async (path) => {
+      try {
+        return await invoke<string>("read_file", { path });
+      } catch {
+        return null;
+      }
+    },
+    writeContent: async (path, content) => {
+      await invoke("write_file", { path, contents: content, expectedMtime: null });
+      await reloadDoc(path).catch(() => {});
+    },
+  });
+  await checkExternal().catch(() => {});
+  void refreshTree();
+  void refreshScm();
+  if (S.shown) renderBody();
+  if (failed.length) {
+    setStatus(tr("Checkpoint restaurado: {n} archivo(s), pero {f} fallaron", { n: restored.length, f: failed.length }), 5000);
+  } else if (restored.length) {
+    setStatus(tr("Checkpoint restaurado: {n} archivo(s) revertidos", { n: restored.length }), 4000);
+  } else {
+    setStatus(tr("No había cambios pendientes respecto al checkpoint"), 3500);
+  }
+}
+
+/** Revierte el último checkpoint disponible (para la paleta de comandos). */
+export async function revertLastAgentCheckpoint(): Promise<void> {
+  const cp = latestCheckpoint(S.current?.id) ?? latestCheckpoint();
+  if (!cp) {
+    setStatus(tr("No hay ningún checkpoint reciente del agente para revertir"), 3500);
+    return;
+  }
+  await restoreAgentCheckpoint(cp);
 }
