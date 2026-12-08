@@ -2050,5 +2050,14 @@ export const en: Record<string, string> = {
   "Comprueba tu plan y saldo disponible en /v1/account usando la clave guardada en el almacén seguro.":
     "Check your plan and remaining balance at /v1/account using the key stored in the system keychain.",
   "Navegador web (localhost)": "Web browser (localhost)",
+  "Más vistas": "More views",
+  "Mostrar todos los iconos": "Show all icons",
+  "Barra lateral en vista esencial (7 iconos)": "Sidebar set to essential view (7 icons)",
+  "Todos los iconos de la barra lateral visibles": "All sidebar icons visible",
+  "Vista esencial (7)": "Essential view (7)",
+  "Mostrar todos (12)": "Show all (12)",
+  "Iconos visibles en la barra lateral": "Visible sidebar icons",
+  "Elige qué iconos aparecen fijos en la barra lateral. Los ocultos siguen disponibles en el botón «⋯» (Más vistas).":
+    "Choose which icons stay pinned in the sidebar. Hidden ones remain accessible via the “⋯” (More views) button.",
   "El servidor de lenguaje tardó demasiado en arrancar": "The language server took too long to start",
 };
