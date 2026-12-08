@@ -2059,4 +2059,5 @@ export const en: Record<string, string> = {
   "Iconos visibles en la barra lateral": "Visible sidebar icons",
   "Elige qué iconos aparecen fijos en la barra lateral. Los ocultos siguen disponibles en el botón «⋯» (Más vistas).":
     "Choose which icons stay pinned in the sidebar. Hidden ones remain accessible via the “⋯” (More views) button.",
+  "El servidor de lenguaje tardó demasiado en arrancar": "The language server took too long to start",
 };
