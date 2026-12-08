@@ -1,4 +1,4 @@
-/** Modelo puro del panel de Navegador integrado (múltiples pestañas, historial atrás/adelante y detección localhost). */
+/** Modelo puro del panel de Navegador integrado (pestañas, historial atrás/adelante, URLs públicas/localhost y búsqueda). */
 
 export const BROWSER_WELCOME_URL = "local:welcome";
 
@@ -17,11 +17,50 @@ export interface BrowserState {
 
 let tabSeq = 0;
 
-/** Valida y normaliza una dirección local (`http://localhost:*`, `http://127.0.0.1:*` o `local:welcome`). */
+const UNSAFE_SCHEME = /^(?:javascript|file|data|vbscript|about|blob):/i;
+
+/**
+ * Normaliza entradas del omnibox del navegador nativo:
+ * - `local:welcome` / `inicio` → página de inicio
+ * - Puerto numérico (`5173`) → `http://localhost:5173/`
+ * - `localhost:...` / `127.0.0.1:...` → `http://...`
+ * - URL `http://` o `https://` válida → tal cual
+ * - Dominio sin esquema (`github.com`, `docs.rs/tauri`) → `https://...`
+ * - Consulta de texto libre → búsqueda en DuckDuckGo
+ * Rechaza siempre esquemas inseguros (`javascript:`, `file:`, `data:`, etc.).
+ */
 export function normalizeBrowserUrl(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
   if (trimmed === BROWSER_WELCOME_URL || trimmed.toLowerCase() === "inicio") return BROWSER_WELCOME_URL;
+  if (UNSAFE_SCHEME.test(trimmed)) return null;
+
+  let candidate = trimmed;
+  if (/^\d{2,5}$/.test(candidate)) {
+    candidate = `http://localhost:${candidate}/`;
+  } else if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/.*)?$/i.test(candidate)) {
+    candidate = `http://${candidate}`;
+  } else if (/^https?:\/\//i.test(candidate)) {
+    // ya tiene esquema permitido
+  } else if (!/\s/.test(candidate) && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/:?#].*)?$/i.test(candidate)) {
+    candidate = `https://${candidate}`;
+  } else {
+    return `https://duckduckgo.com/?q=${encodeURIComponent(trimmed)}`;
+  }
+
+  try {
+    const u = new URL(candidate);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+/** Valida estrictamente direcciones locales (`http://localhost` o `http://127.0.0.1`). */
+export function normalizeLocalOnlyUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
   let candidate = trimmed;
   if (/^\d{2,5}$/.test(candidate)) {
     candidate = `http://localhost:${candidate}/`;
@@ -43,7 +82,8 @@ export function browserTabLabel(url: string, welcomeLabel = "Inicio"): string {
   if (url === BROWSER_WELCOME_URL) return welcomeLabel;
   try {
     const u = new URL(url);
-    const hostPort = u.port ? `${u.hostname}:${u.port}` : u.hostname;
+    const host = u.hostname.replace(/^www\./i, "");
+    const hostPort = u.port ? `${host}:${u.port}` : host;
     const path = u.pathname && u.pathname !== "/" ? u.pathname : "";
     return `${hostPort}${path}`.slice(0, 28);
   } catch {
@@ -137,7 +177,7 @@ export function detectLocalUrlsInText(text: string): string[] {
   const found = new Set<string>();
   const re = /http:\/\/(?:localhost|127\.0\.0\.1):\d{2,5}(?:\/[^\s"'<>)]*)?/gi;
   for (const m of text.matchAll(re)) {
-    const clean = normalizeBrowserUrl(m[0].replace(/[.,;]+$/, ""));
+    const clean = normalizeLocalOnlyUrl(m[0].replace(/[.,;]+$/, ""));
     if (clean) found.add(clean);
   }
   return Array.from(found);

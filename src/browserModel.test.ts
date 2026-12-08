@@ -14,11 +14,15 @@ import {
 } from "./browserModel";
 
 describe("browserModel", () => {
-  it("normalizes local URLs, ports, and welcome URL while rejecting external hosts", () => {
+  it("normalizes ports, localhost, public domains, https URLs, and searches while rejecting unsafe schemes", () => {
     expect(normalizeBrowserUrl("5173")).toBe("http://localhost:5173/");
     expect(normalizeBrowserUrl("localhost:3000/app")).toBe("http://localhost:3000/app");
+    expect(normalizeBrowserUrl("github.com")).toBe("https://github.com/");
+    expect(normalizeBrowserUrl("https://developer.mozilla.org")).toBe("https://developer.mozilla.org/");
+    expect(normalizeBrowserUrl("tauri webview")).toBe("https://duckduckgo.com/?q=tauri%20webview");
     expect(normalizeBrowserUrl(BROWSER_WELCOME_URL)).toBe(BROWSER_WELCOME_URL);
-    expect(normalizeBrowserUrl("https://evil.example.com")).toBeNull();
+    expect(normalizeBrowserUrl("javascript:alert(1)")).toBeNull();
+    expect(normalizeBrowserUrl("file:///etc/passwd")).toBeNull();
   });
 
   it("manages multiple tabs and per-tab back/forward history", () => {
@@ -28,8 +32,8 @@ describe("browserModel", () => {
     expect(canGoBack(t1)).toBe(false);
 
     st = navigateTab(st, t1.id, "5173");
-    st = navigateTab(st, t1.id, "3000");
-    expect(getActiveBrowserTab(st)?.url).toBe("http://localhost:3000/");
+    st = navigateTab(st, t1.id, "github.com");
+    expect(getActiveBrowserTab(st)?.url).toBe("https://github.com/");
     expect(canGoBack(getActiveBrowserTab(st))).toBe(true);
 
     st = stepTabHistory(st, t1.id, -1);

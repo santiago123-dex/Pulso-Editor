@@ -1865,19 +1865,21 @@ export const en: Record<string, string> = {
   "Escritorio": "Desktop",
   "Abrir en el navegador del sistema": "Open in system browser",
   "Vista previa web (localhost)": "Web preview (localhost)",
-  "Solo se permiten direcciones locales (http://localhost o http://127.0.0.1)":
-    "Only local addresses are allowed (http://localhost or http://127.0.0.1)",
   "Ver: Vista previa web (localhost)": "View: Web preview (localhost)",
   "Navegador integrado": "Integrated browser",
   "Inicio": "Home",
   "Nueva pestaña": "New tab",
-  "http://localhost:5173 o puerto (ej. 3000)…": "http://localhost:5173 or port (e.g. 3000)…",
+  "Buscar en la web o escribir una URL (ej. github.com, 5173)…": "Search the web or type a URL (e.g. github.com, 5173)…",
+  "URL no permitida en el navegador integrado": "URL not allowed in the integrated browser",
   "Mostrar lado a lado con el editor": "Show side by side with editor",
   "Maximizar navegador": "Maximize browser",
   "Cerrar navegador": "Close browser",
   "Navegador integrado de Pulso": "Pulso Integrated Browser",
-  "Abre tu servidor local lado a lado con el código. Escribe un puerto (ej. 5173) o elige un acceso rápido:":
-    "Open your local server side by side with your code. Type a port (e.g. 5173) or pick a quick launcher:",
+  "Navega documentación, GitHub o tu servidor localhost lado a lado con tu código.":
+    "Browse documentation, GitHub, or your localhost server side by side with your code.",
+  "Accesos rápidos": "Quick links",
+  "Servidores locales": "Local servers",
+  "Cargando {url}…": "Loading {url}…",
   // Tablero local y Cliente HTTP
   "Tablero local": "Local board",
   "Usar tablero local guardado en .pulso/board.json (sin conexión)": "Use local board stored in .pulso/board.json (offline)",
