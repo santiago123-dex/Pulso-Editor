@@ -56,6 +56,7 @@ pub(crate) fn read_text(path: &Path) -> Option<String> {
     String::from_utf8(bytes).ok()
 }
 
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub(crate) async fn search_files(
     guard: tauri::State<'_, fsguard::WorkspaceGuard>,
@@ -190,6 +191,7 @@ pub(crate) fn search_files_sync(
 /// Reemplaza las coincidencias de un archivo con las mismas reglas que la búsqueda (línea a línea,
 /// conservando los finales de línea) y lo guarda con escritura atómica y detección de cambios.
 /// Si `expected` no coincide con lo que hay ahora en disco, no escribe nada.
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub(crate) async fn replace_in_file(
     guard: tauri::State<'_, fsguard::WorkspaceGuard>,

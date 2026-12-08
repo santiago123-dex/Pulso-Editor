@@ -532,9 +532,11 @@ pub(crate) mod testkit {
     use std::collections::VecDeque;
     use std::sync::Condvar;
 
+    type PipeState = (Mutex<(VecDeque<u8>, bool)>, Condvar);
+
     /// Un «tubo» en memoria: lo que se escribe por un extremo se lee por el otro.
     #[derive(Clone, Default)]
-    pub struct Pipe(Arc<(Mutex<(VecDeque<u8>, bool)>, Condvar)>);
+    pub struct Pipe(Arc<PipeState>);
 
     impl Pipe {
         pub fn close(&self) {

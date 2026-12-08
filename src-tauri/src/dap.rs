@@ -133,33 +133,28 @@ impl DapClient {
         let pending_reader = Arc::clone(&pending);
         std::thread::spawn(move || {
             let mut br = BufReader::new(reader);
-            loop {
-                match read_dap_message(&mut br) {
-                    Ok(Some(msg)) => {
-                        let kind = msg.get("type").and_then(Value::as_str).unwrap_or("");
-                        match kind {
-                            "response" => {
-                                let req_seq = msg.get("request_seq").and_then(Value::as_i64).unwrap_or(0);
-                                let tx = pending_reader.lock().ok().and_then(|mut m| m.remove(&req_seq));
-                                if let Some(tx) = tx {
-                                    let ok = msg.get("success").and_then(Value::as_bool).unwrap_or(false);
-                                    if ok {
-                                        let _ = tx.send(Ok(msg.get("body").cloned().unwrap_or(Value::Null)));
-                                    } else {
-                                        let err = msg.get("message").and_then(Value::as_str).unwrap_or("Error del adaptador DAP").to_string();
-                                        let _ = tx.send(Err(err));
-                                    }
-                                }
+            while let Ok(Some(msg)) = read_dap_message(&mut br) {
+                let kind = msg.get("type").and_then(Value::as_str).unwrap_or("");
+                match kind {
+                    "response" => {
+                        let req_seq = msg.get("request_seq").and_then(Value::as_i64).unwrap_or(0);
+                        let tx = pending_reader.lock().ok().and_then(|mut m| m.remove(&req_seq));
+                        if let Some(tx) = tx {
+                            let ok = msg.get("success").and_then(Value::as_bool).unwrap_or(false);
+                            if ok {
+                                let _ = tx.send(Ok(msg.get("body").cloned().unwrap_or(Value::Null)));
+                            } else {
+                                let err = msg.get("message").and_then(Value::as_str).unwrap_or("Error del adaptador DAP").to_string();
+                                let _ = tx.send(Err(err));
                             }
-                            "event" => {
-                                let event = msg.get("event").and_then(Value::as_str).unwrap_or("").to_string();
-                                let body = msg.get("body").cloned().unwrap_or(Value::Null);
-                                on_event(DapEventPayload { event, body });
-                            }
-                            _ => {}
                         }
                     }
-                    Ok(None) | Err(_) => break,
+                    "event" => {
+                        let event = msg.get("event").and_then(Value::as_str).unwrap_or("").to_string();
+                        let body = msg.get("body").cloned().unwrap_or(Value::Null);
+                        on_event(DapEventPayload { event, body });
+                    }
+                    _ => {}
                 }
             }
             if let Ok(mut map) = pending_reader.lock() {

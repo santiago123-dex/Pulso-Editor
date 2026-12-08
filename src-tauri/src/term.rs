@@ -218,6 +218,7 @@ struct ExitEvent {
     code: i32,
 }
 
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn term_spawn(
     app: AppHandle,

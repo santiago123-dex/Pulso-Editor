@@ -558,7 +558,7 @@ fn draw_composer(chat: &Chat, buf: &str, cursor_chars: usize, menu_sel: usize, c
         // El cursor descansa siempre en la fila 2 (línea del prompt).
         let _ = write!(out, "\x1b[?25l\x1b[2A\r\x1b[0J");
     } else {
-        let _ = write!(out, "\x1b[?25l\n");
+        let _ = writeln!(out, "\x1b[?25l");
     }
 
     // Fila 0: telemetría alineada a la derecha (como Claude Code / Codex).
@@ -624,7 +624,7 @@ fn draw_composer(chat: &Chat, buf: &str, cursor_chars: usize, menu_sel: usize, c
     let shown_menu = matches.len().min(6);
     for (idx, cmd) in matches.iter().take(shown_menu).enumerate() {
         let selected = idx == menu_sel.min(shown_menu.saturating_sub(1));
-        let _ = write!(out, "\n");
+        let _ = writeln!(out);
         let text = format!("  {:<11} {}", cmd.name, tr(cmd.desc));
         let clipped: String = text.chars().take(width.saturating_sub(2)).collect();
         if selected {
