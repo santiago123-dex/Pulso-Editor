@@ -3,6 +3,8 @@ import { readStorage, writeStorage } from "./core/storage";
 import { getAccount, hasToken } from "./github";
 import { connectFlow } from "./githubConnect";
 import { allThemes, commit, setTheme, state } from "./settings";
+import { importInstalled } from "./themeImport";
+import { importVsCodeSettings } from "./vscodeImport";
 import { h } from "./util";
 import "./onboarding.css";
 
@@ -135,6 +137,22 @@ export function openOnboarding(opts: { onOpenFolder: () => Promise<void> }) {
   renderGh();
   ghSec.append(ghRow);
 
+  // 4. Migrar desde VS Code
+  const vscSec = h("div", "onb-sec");
+  vscSec.append(h("div", "onb-label", t("¿Vienes de VS Code?")));
+  const vscRow = h("div", "onb-gh");
+  const importSetBtn = h("button", "diff-btn", t("Importar ajustes de VS Code"));
+  importSetBtn.type = "button";
+  importSetBtn.onclick = () => void importVsCodeSettings();
+  const importThemeBtn = h("button", "diff-btn", t("Importar tema de VS Code"));
+  importThemeBtn.type = "button";
+  importThemeBtn.onclick = () => {
+    close();
+    importInstalled();
+  };
+  vscRow.append(importSetBtn, importThemeBtn);
+  vscSec.append(vscRow);
+
   // Pie
   const foot = h("div", "onb-foot");
   const folderBtn = h("button", "diff-btn", t("Abrir una carpeta…"));
@@ -148,7 +166,7 @@ export function openOnboarding(opts: { onOpenFolder: () => Promise<void> }) {
   doneBtn.onclick = close;
   foot.append(folderBtn, doneBtn);
 
-  card.append(head, themeSec, langSec, ghSec, foot);
+  card.append(head, themeSec, langSec, ghSec, vscSec, foot);
   backdrop.append(card);
   document.body.append(backdrop);
   doneBtn.focus();

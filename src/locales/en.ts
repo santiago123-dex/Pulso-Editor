@@ -2017,4 +2017,15 @@ export const en: Record<string, string> = {
   "Checkpoint restaurado: {n} archivo(s) revertidos": "Checkpoint restored: {n} file(s) reverted",
   "No había cambios pendientes respecto al checkpoint": "No pending changes compared to the checkpoint",
   "No hay ningún checkpoint reciente del agente para revertir": "No recent agent checkpoint to revert",
+  // Fase C: Importación de VS Code y arreglar pruebas fallidas con IA
+  "No se encontró settings.json de VS Code en este equipo": "VS Code settings.json was not found on this computer",
+  "No se encontraron ajustes compatibles en settings.json de VS Code": "No compatible settings were found in VS Code settings.json",
+  "Importados {n} ajuste(s) desde VS Code": "Imported {n} setting(s) from VS Code",
+  "No se pudieron importar los ajustes de VS Code: {error}": "Could not import VS Code settings: {error}",
+  "¿Vienes de VS Code?": "Coming from VS Code?",
+  "Importar ajustes de VS Code": "Import VS Code settings",
+  "Importar tema de VS Code": "Import VS Code theme",
+  "Arreglar con IA": "Fix with AI",
+  "Abrir en el chat de IA para diagnosticar y corregir esta prueba": "Open in AI chat to diagnose and fix this test",
+  "Configuración: Importar ajustes desde VS Code": "Settings: Import settings from VS Code",
 };
