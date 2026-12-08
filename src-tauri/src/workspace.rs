@@ -141,7 +141,7 @@ pub(crate) async fn install_cli_command() -> Result<String, String> {
 pub(crate) fn install_cli_command_sync() -> Result<String, String> {
     #[cfg(not(windows))]
     {
-        return Ok(tr("En Linux y macOS el paquete ya instala el comando `pulso` en el PATH; no hace falta hacer nada más.").into());
+        Ok(tr("En Linux y macOS el paquete ya instala el comando `pulso` en el PATH; no hace falta hacer nada más.").into())
     }
     #[cfg(windows)]
     {

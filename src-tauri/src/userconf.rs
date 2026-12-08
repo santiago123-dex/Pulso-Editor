@@ -69,6 +69,7 @@ pub async fn terminal_config_files() -> Vec<ConfigFile> {
 }
 
 // ---------- Fuentes instaladas ----------
+#[cfg(any(windows, test))]
 const STYLE_WORDS: [&str; 20] = [
     "Regular",
     "Bold",
@@ -93,6 +94,7 @@ const STYLE_WORDS: [&str; 20] = [
 ];
 
 /// "CaskaydiaCove Nerd Font Mono SemiBold Italic" -> "CaskaydiaCove Nerd Font Mono".
+#[cfg(any(windows, test))]
 pub fn family_of(name: &str) -> String {
     let mut words: Vec<&str> = name.split_whitespace().collect();
     while words.len() > 1 && STYLE_WORDS.contains(words.last().unwrap()) {
@@ -102,6 +104,7 @@ pub fn family_of(name: &str) -> String {
 }
 
 /// Interpreta la salida de `reg query ...\Fonts`: "    Nombre (TrueType)    REG_SZ    archivo.ttf".
+#[cfg(any(windows, test))]
 pub fn parse_reg_fonts(text: &str) -> Vec<String> {
     let mut seen = std::collections::HashSet::new();
     let mut out: Vec<String> = Vec::new();
