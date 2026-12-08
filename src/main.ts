@@ -71,6 +71,7 @@ import { closeDiff, openDiffRequest } from "./diffView";
 import { openSymbolPicker } from "./symbolPicker";
 import { initAiSelectionActions } from "./aiSelectionActions";
 import { initInlineEditAction, openInlineEdit } from "./inlineEdit";
+import { initPathCompletions, invalidatePathCompletionCache } from "./pathCompletions";
 import { importVsCodeSettings } from "./vscodeImport";
 import { setTestAiFixHandler } from "./testsView";
 import { prefillAiPrompt, revertLastAgentCheckpoint } from "./aiChat";
@@ -1536,12 +1537,17 @@ onSettingsChange(() => {
 });
 
 let treeTimer = 0;
-onDocSaved(() => {
+onDocSaved((savedPath) => {
   beat();
+  invalidatePathCompletionCache();
   clearTimeout(treeTimer);
+  const isGitMeta = /(?:^|[\\/])\.(?:gitignore|gitattributes)$/i.test(savedPath);
   treeTimer = window.setTimeout(() => {
-    if (ws.root) void refreshGitDecorations();
-  }, 1500);
+    if (!ws.root) return;
+    void refreshScm();
+    void refreshGitDecorations();
+    if (isGitMeta) void refreshTree();
+  }, 250);
 });
 
 const BRANCH_ICON =
@@ -1672,6 +1678,7 @@ void (async () => {
       showView("ai");
       prefillAiPrompt(prompt);
     });
+    initPathCompletions();
     setTestAiFixHandler((prompt) => {
       showView("ai");
       prefillAiPrompt(prompt);
