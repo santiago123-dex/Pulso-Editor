@@ -2040,4 +2040,5 @@ export const en: Record<string, string> = {
   "Comprueba tu plan y saldo disponible en /v1/account usando la clave guardada en el almacén seguro.":
     "Check your plan and remaining balance at /v1/account using the key stored in the system keychain.",
   "Navegador web (localhost)": "Web browser (localhost)",
+  "El servidor de lenguaje tardó demasiado en arrancar": "The language server took too long to start",
 };
