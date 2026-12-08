@@ -146,7 +146,15 @@ function syncBrowserUiState(): void {
   if (resizer) resizer.hidden = !browserOpen || browserMaximized;
   document.querySelector<HTMLElement>('.act[data-view="browser"]')?.classList.toggle("active", browserOpen);
   const savedW = readStorage(STORAGE_WIDTH_KEY);
-  if (savedW && app) app.style.setProperty("--browser-w", savedW);
+  if (savedW && app) {
+    const parsed = Number.parseFloat(savedW);
+    if (Number.isFinite(parsed) && savedW.endsWith("px")) {
+      const maxW = Math.max(280, Math.round(window.innerWidth * 0.62));
+      app.style.setProperty("--browser-w", `${Math.min(maxW, Math.max(280, Math.round(parsed)))}px`);
+    } else {
+      app.style.setProperty("--browser-w", savedW);
+    }
+  }
   if (!browserOpen && isTauriEnv()) {
     void invoke("browser_hide").catch(() => {});
   }
