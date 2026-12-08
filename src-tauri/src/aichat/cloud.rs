@@ -34,6 +34,7 @@ pub(super) fn release_slot(state: &AiState, id: &str) {
 }
 
 /// Agente con un modelo de la nube (`proveedor/modelo`): corre dentro de Pulso y emite los mismos eventos que las herramientas externas.
+#[allow(clippy::too_many_arguments)]
 pub(super) async fn start_cloud(
     app: AppHandle,
     state: &AiState,
@@ -69,6 +70,7 @@ pub(super) async fn start_cloud(
 }
 
 /// Agente con un modelo local de Ollama: el mismo motor y las mismas herramientas, permisos y configuración que con un modelo de la nube.
+#[allow(clippy::too_many_arguments)]
 pub(super) async fn start_local(
     app: AppHandle,
     state: &AiState,

@@ -212,7 +212,7 @@ pub fn list_extensions_in(root: &Path) -> Vec<InstalledExtension> {
         let enabled = state.enabled.get(&manifest.id).copied().unwrap_or(true);
         out.push(InstalledExtension { manifest, enabled, dir: crate::norm(&dir) });
     }
-    out.sort_by(|a, b| a.manifest.name.to_lowercase().cmp(&b.manifest.name.to_lowercase()));
+    out.sort_by_key(|a| a.manifest.name.to_lowercase());
     out
 }
 

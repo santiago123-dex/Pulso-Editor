@@ -61,22 +61,19 @@ pub fn detect_antigravity() -> AiTool {
         _ => return AiTool { error: tr("No se encontró Antigravity CLI (`agy`) en este equipo.").into(), ..Default::default() },
     };
     let mut tool = AiTool { installed: true, version, ..Default::default() };
-    match capture_status(&program, &with_prefix(&prefix, &["models"]), 20) {
-        Ok((ok, text)) => {
-            let models = parse_agy_models(&text);
-            if !models.is_empty() {
-                tool.logged_in = true;
-                tool.auth_method = "google".into();
-                tool.plan = "Antigravity".into();
-                tool.models = models;
-                return tool;
-            }
-            let low = text.to_lowercase();
-            if !ok && (low.contains("login") || low.contains("auth") || low.contains("unauthorized") || low.contains("credential")) {
-                return tool;
-            }
+    if let Ok((ok, text)) = capture_status(&program, &with_prefix(&prefix, &["models"]), 20) {
+        let models = parse_agy_models(&text);
+        if !models.is_empty() {
+            tool.logged_in = true;
+            tool.auth_method = "google".into();
+            tool.plan = "Antigravity".into();
+            tool.models = models;
+            return tool;
         }
-        Err(_) => {}
+        let low = text.to_lowercase();
+        if !ok && (low.contains("login") || low.contains("auth") || low.contains("unauthorized") || low.contains("credential")) {
+            return tool;
+        }
     }
     // Respaldo rápido si `agy models` falló por red temporal pero la cuenta sigue conectada localmente.
     let (logged, method, plan) = gemini_auth_from(user_home().as_deref(), false, false);

@@ -201,6 +201,7 @@ pub fn ai_prune_images(app: AppHandle, keep_paths: Vec<String>) -> Result<usize,
     Ok(removed)
 }
 
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn ai_send(
     app: AppHandle,

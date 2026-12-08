@@ -43,12 +43,12 @@ pub(crate) fn decode_bytes(bytes: &[u8], encoding: &str) -> Result<String, Strin
         }
         "utf-16le" => {
             let slice = bytes.strip_prefix(&[0xFF, 0xFE]).unwrap_or(bytes);
-            let units: Vec<u16> = slice.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+            let units: Vec<u16> = slice.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
             Ok(String::from_utf16_lossy(&units))
         }
         "utf-16be" => {
             let slice = bytes.strip_prefix(&[0xFE, 0xFF]).unwrap_or(bytes);
-            let units: Vec<u16> = slice.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
+            let units: Vec<u16> = slice.as_chunks::<2>().0.iter().map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
             Ok(String::from_utf16_lossy(&units))
         }
         "windows-1252" => {

@@ -795,7 +795,9 @@ mod tests {
         sse(json!({ "choices": [{ "delta": { "content": t } }] })) + "data: [DONE]\n\n"
     }
 
-    fn collect_events() -> (Arc<std::sync::Mutex<Vec<Value>>>, Arc<dyn Fn(String) + Send + Sync>) {
+    type EventCollector = (Arc<std::sync::Mutex<Vec<Value>>>, Arc<dyn Fn(String) + Send + Sync>);
+
+    fn collect_events() -> EventCollector {
         let events = Arc::new(std::sync::Mutex::new(Vec::<Value>::new()));
         let sink = events.clone();
         (events, Arc::new(move |l| sink.lock().unwrap().push(serde_json::from_str(&l).unwrap())))
@@ -822,7 +824,7 @@ mod tests {
     /// Ejecuta una conversación contra un servidor simulado y devuelve los eventos del panel y las solicitudes recibidas.
     fn go_with(
         m: CloudModel,
-        dir: &PathBuf,
+        dir: &std::path::Path,
         mode: &str,
         prompt: &str,
         config: Config,
@@ -835,7 +837,7 @@ mod tests {
     #[allow(clippy::too_many_arguments)]
     fn go_perms(
         m: CloudModel,
-        dir: &PathBuf,
+        dir: &std::path::Path,
         mode: &str,
         prompt: &str,
         config: Config,
@@ -847,7 +849,7 @@ mod tests {
         let (events, emit) = collect_events();
         tauri::async_runtime::block_on(run(
             CloudModel { base_url: base, ..m },
-            dir.clone(),
+            dir.to_path_buf(),
             "c".into(),
             vec![],
             prompt.into(),
@@ -865,7 +867,7 @@ mod tests {
         (ev, bodies)
     }
 
-    fn go(m: CloudModel, dir: &PathBuf, mode: &str, replies: Vec<String>) -> (Vec<Value>, Vec<Value>) {
+    fn go(m: CloudModel, dir: &std::path::Path, mode: &str, replies: Vec<String>) -> (Vec<Value>, Vec<Value>) {
         go_with(m, dir, mode, "haz algo", Config::default(), no_resolver(), replies)
     }
 
@@ -1248,13 +1250,15 @@ mod tests {
         let dir = project("ganchos");
         let approver = Recorder::new(crate::agentperms::Decision::Once);
         // PreToolUse bloquea run_command con el código 2 (el comando no llega a ejecutarse); PostToolUse comenta glob.
-        let mut config = Config::default();
-        config.hooks = crate::agenthooks::Hooks {
-            list: crate::agenthooks::parse_hooks(
-                r#"{"hooks":{"PreToolUse":[{"matcher":"run_command","command":"echo 'prohibido por el gancho'; exit 2"}],
+        let config = Config {
+            hooks: crate::agenthooks::Hooks {
+                list: crate::agenthooks::parse_hooks(
+                    r#"{"hooks":{"PreToolUse":[{"matcher":"run_command","command":"echo 'prohibido por el gancho'; exit 2"}],
                          "PostToolUse":[{"matcher":"glob","command":"echo 'gancho: glob revisado'"}]}}"#,
-                false,
-            ),
+                    false,
+                ),
+            },
+            ..Config::default()
         };
         let bloqueada = tool_reply(&[("c1", "run_command", write_marker_command())]);
         let (ev, _) = go_perms(
@@ -1309,7 +1313,7 @@ mod tests {
         let principal1 = tool_reply(&[("t1", "task", json!({ "agent": "general", "description": "Buscar tests", "prompt": "busca los tests" }))]);
         let sub1 = tool_reply(&[("c1", "glob", json!({ "pattern": "**/*.ts" })), ("c2", "read_file", json!({ "path": "src/no-existe.ts" }))]);
         let (ev, _) = go(model(), &dir, "full", vec![principal1, sub1, text_reply("Encontré todo."), text_reply("Hecho.")]);
-        let pos = |f: &dyn Fn(&Value) -> bool| ev.iter().position(|e| f(e));
+        let pos = |f: &dyn Fn(&Value) -> bool| ev.iter().position(f);
         // La tarjeta de la tarea sale antes que cualquier paso, con el id al que los pasos se cuelgan.
         let card = pos(&|e| e["type"] == "assistant" && e["message"]["content"].as_array().is_some_and(|c| c.iter().any(|b| b["name"] == "Task")))
             .expect("tarjeta de la tarea");
@@ -1483,13 +1487,13 @@ mod tests {
         Arc::new(t)
     }
 
-    fn go_mcp(dir: &PathBuf, mode: &str, perms: Arc<Permissions>, replies: Vec<String>) -> (Vec<Value>, Vec<Value>) {
+    fn go_mcp(dir: &std::path::Path, mode: &str, perms: Arc<Permissions>, replies: Vec<String>) -> (Vec<Value>, Vec<Value>) {
         let (base, server) = mock_server(replies);
         let (events, emit) = collect_events();
         let m = CloudModel { base_url: base, ..model() };
         tauri::async_runtime::block_on(run_with_mcp(
             m,
-            dir.clone(),
+            dir.to_path_buf(),
             "c".into(),
             vec![],
             "usa la herramienta".into(),

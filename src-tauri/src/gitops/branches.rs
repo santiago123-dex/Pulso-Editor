@@ -48,7 +48,7 @@ pub(super) fn branches_sync(root: &str) -> Result<Vec<Branch>, String> {
     // Una rama remota que ya existe en local no se repite.
     remote.retain(|r| !local.iter().any(|l| r.name.split_once('/').map(|(_, short)| short == l.name).unwrap_or(false)));
     local.sort_by(|a, b| b.current.cmp(&a.current).then(a.name.to_lowercase().cmp(&b.name.to_lowercase())));
-    remote.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    remote.sort_by_key(|a| a.name.to_lowercase());
     local.extend(remote);
     Ok(local)
 }
