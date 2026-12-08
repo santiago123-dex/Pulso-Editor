@@ -376,7 +376,7 @@ export const BUILTIN_EXTENSIONS: readonly BuiltinExtension[] = [
     category: () => t("Seguridad"),
     description: () => t("Difumina automáticamente los valores sensibles en archivos .env para evitar filtrarlos al compartir pantalla."),
     summary: () => t("Oculta valores en .env* · revelar al pasar el ratón"),
-    defaultEnabled: true,
+    defaultEnabled: false,
     kind: "env-shield",
     options: [
       {
