@@ -1511,8 +1511,21 @@ export const en: Record<string, string> = {
   "Autocompletado de IA en línea (Ollama)": "Inline AI autocomplete (Ollama)",
   "Muestra sugerencias fantasma mientras escribes usando Ollama local; pulsa Tab para aceptar.": "Shows ghost suggestions while typing using local Ollama; press Tab to accept.",
   "Automático (p. ej. qwen2.5-coder:7b)": "Automatic (e.g. qwen2.5-coder:7b)",
-  "Modelo de Ollama para autocompletado": "Ollama model for autocomplete",
-  "Déjalo vacío para elegir automáticamente el mejor modelo de código instalado en Ollama.": "Leave empty to automatically pick the best code model installed in Ollama.",
+  "Modelo de IA en línea (Tab / Ctrl+K)": "Inline AI model (Tab / Ctrl+K)",
+  "Déjalo vacío para elegir automáticamente en Ollama o usar el modelo por defecto del endpoint.":
+    "Leave empty to auto-pick in Ollama or use the endpoint's default model.",
+  "Vacío = Ollama local (ej. https://api.pulso.dev/v1)": "Empty = local Ollama (e.g. https://api.pulso.dev/v1)",
+  "Endpoint de IA en línea (Pulso Cloud / OpenAI compatible)": "Inline AI endpoint (Pulso Cloud / OpenAI-compatible)",
+  "Conecta Tab y Ctrl+K a un servidor propio o compatible con OpenAI (/chat/completions). Vacío usa Ollama local.":
+    "Connect Tab and Ctrl+K to a custom or OpenAI-compatible server (/chat/completions). Empty uses local Ollama.",
+  "sk-… (guardada en el almacén seguro)": "sk-… (stored in system keychain)",
+  "Borrar": "Clear",
+  "Clave guardada en el almacén seguro": "Key stored in system keychain",
+  "Clave del endpoint de IA guardada en el almacén seguro": "Inline AI endpoint key saved in system keychain",
+  "Clave del endpoint de IA eliminada": "Inline AI endpoint key cleared",
+  "Clave API del endpoint en línea": "Inline endpoint API key",
+  "Se guarda cifrada en el almacén de credenciales del sistema; la ventana nunca vuelve a leerla.":
+    "Stored encrypted in the system credential store; the window never reads it back.",
   "Abre una carpeta para ejecutar pruebas": "Open a folder to run tests",
   "No se detectó ningún ejecutor de pruebas (vitest, jest, cargo o pytest)": "No test runner detected (vitest, jest, cargo or pytest)",
   "Ejecutando pruebas de {file}…": "Running tests in {file}…",
