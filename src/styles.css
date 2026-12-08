@@ -129,8 +129,28 @@ button, select, input { font: inherit; color: inherit; }
 /* ---------- Barra de actividad ---------- */
 #activitybar { grid-area: act; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 0 6px; }
 #activitybar .spacer { flex: 1; }
-.act { width: 40px; height: 40px; background: none; border: 0; border-radius: 10px; color: var(--muted); cursor: pointer; display: grid; place-items: center; transition: background-color .16s var(--ease), color .16s var(--ease), box-shadow .16s var(--ease); }
+.act { position: relative; width: 40px; height: 40px; background: none; border: 0; border-radius: 10px; color: var(--muted); cursor: pointer; display: grid; place-items: center; transition: background-color .16s var(--ease), color .16s var(--ease), box-shadow .16s var(--ease); }
 .act[hidden] { display: none; }
+.act-tooltip {
+  position: fixed;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--sidebar);
+  color: var(--fg);
+  font: 500 12px var(--ui);
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  transform: translateY(-50%) scale(0.97);
+  transition: opacity 90ms ease, transform 90ms ease;
+}
+.act-tooltip.show {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
 .act svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .act:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 5%, transparent); }
 /* El activo es una baldosa con luz arriba: la misma idea de profundidad que las hojas, en pequeño. */
