@@ -34,7 +34,7 @@ describe("extBuiltins & extRuntime", () => {
   it("expone las 9 extensiones oficiales integradas y persiste estado y opciones", () => {
     expect(BUILTIN_EXTENSIONS.length).toBe(9);
     expect(isBuiltinEnabled("pulso.todo-highlighter")).toBe(true);
-    expect(isBuiltinEnabled("pulso.env-shield")).toBe(true);
+    expect(isBuiltinEnabled("pulso.env-shield")).toBe(false);
     setBuiltinEnabled("pulso.todo-highlighter", false);
     expect(loadBuiltinState()["pulso.todo-highlighter"]).toBe(false);
     expect(filterBuiltins("catppuccin").map((e) => e.id)).toEqual(["pulso.themes-extra"]);
