@@ -161,12 +161,45 @@ export function initActivityBar(options: Options) {
   defaults = [];
   buttons.clear();
 
+  let tipEl = document.querySelector<HTMLElement>(".act-tooltip");
+  if (!tipEl) {
+    tipEl = document.createElement("div");
+    tipEl.className = "act-tooltip";
+    tipEl.setAttribute("role", "tooltip");
+    document.body.append(tipEl);
+  }
+  const showTip = (el: HTMLElement) => {
+    if (!tipEl || barEl?.classList.contains("act-reordering")) return;
+    const text = el.dataset.tip || el.getAttribute("aria-label") || "";
+    if (!text) return;
+    const r = el.getBoundingClientRect();
+    const onRight = document.getElementById("app")?.classList.contains("sidebar-right");
+    tipEl.textContent = text;
+    tipEl.style.top = `${Math.round(r.top + r.height / 2)}px`;
+    if (onRight) {
+      tipEl.style.left = "auto";
+      tipEl.style.right = `${Math.round(window.innerWidth - r.left + 10)}px`;
+    } else {
+      tipEl.style.right = "auto";
+      tipEl.style.left = `${Math.round(r.right + 10)}px`;
+    }
+    tipEl.classList.add("show");
+  };
+  const hideTip = () => {
+    tipEl?.classList.remove("show");
+  };
+
   const promoteTooltip = (el: HTMLElement) => {
     const tip = el.getAttribute("title");
     if (tip) {
       el.dataset.tip = tip;
       el.removeAttribute("title");
     }
+    el.addEventListener("pointerenter", () => showTip(el));
+    el.addEventListener("pointerleave", hideTip);
+    el.addEventListener("pointerdown", hideTip);
+    el.addEventListener("focus", () => showTip(el));
+    el.addEventListener("blur", hideTip);
   };
   if (moreBtnEl) {
     promoteTooltip(moreBtnEl);
