@@ -45,7 +45,7 @@ export function normalizeBrowserUrl(raw: string): string | null {
   } else if (!/\s/.test(candidate) && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/:?#].*)?$/i.test(candidate)) {
     candidate = `https://${candidate}`;
   } else {
-    return `https://duckduckgo.com/?q=${encodeURIComponent(trimmed)}`;
+    return `https://www.google.com/search?q=${encodeURIComponent(trimmed)}`;
   }
 
   try {

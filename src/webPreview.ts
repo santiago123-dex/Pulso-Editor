@@ -375,6 +375,8 @@ function renderBrowserPanel(): void {
     browserMaximized = !browserMaximized;
     syncBrowserUiState();
     renderBrowserPanel();
+    requestAnimationFrame(() => syncNativeBounds());
+    window.setTimeout(() => syncNativeBounds(), 190);
   };
 
   const extBtn = makeIconBtn(SVG.ext, t("Abrir en el navegador del sistema"));
