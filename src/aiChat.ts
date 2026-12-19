@@ -29,6 +29,7 @@ import {
 import { chatsFor, deleteChat, initHistory, loadChats, sameDir, titleFrom } from "./aiStore";
 import { checkExternal, docs, reloadDoc } from "./docs";
 import { applyCheckpointRestore, createCheckpoint, latestCheckpoint, type AgentCheckpoint } from "./ai/checkpoints";
+import { extractContextMentionIds, filterContextMentions, resolveSmartMentionNote, type SmartMentionSpec } from "./ai/contextMentions";
 import { state } from "./settings";
 import { refreshTree } from "./explorer";
 import { activePath, focusedEditor, openFile } from "./groups";
@@ -815,6 +816,12 @@ async function send() {
   const text = input.value.trim();
   if (live.confirming || (!text && !S.attachedImages.length)) return;
   const imgs = [...S.attachedImages];
+  const smartIds = extractContextMentionIds(text);
+  for (const sid of smartIds) {
+    if (S.extraNotes.some((n) => n.id === `mention:${sid}`)) continue;
+    const note = await resolveSmartMentionNote(sid);
+    if (note) S.extraNotes.push(note);
+  }
   const notes = [...S.extraNotes];
   const ctx = editorContext();
   const promptText = text || (imgs.length === 1 ? tr("Analiza la imagen adjunta.") : tr("Analiza las imágenes adjuntas."));
@@ -1037,7 +1044,8 @@ function build() {
   dock.append(dockCtx, inputWrap, dockBar);
   compose.append(mentionBox, dock);
 
-  let mentionItems: string[] = [];
+  type MentionCandidate = { kind: "smart"; spec: SmartMentionSpec } | { kind: "file"; file: string };
+  let mentionItems: MentionCandidate[] = [];
   let mentionIdx = 0;
   let mentionStart = -1;
   let mentionQuery = "";
@@ -1046,15 +1054,25 @@ function build() {
     mentionItems = [];
     mentionStart = -1;
   };
-  const pickMention = (file: string) => {
+  const pickMention = (item: MentionCandidate) => {
     if (mentionStart < 0) return;
     const end = input.selectionStart ?? input.value.length;
     const before = input.value.slice(0, mentionStart);
     const after = input.value.slice(end);
-    const inserted = `@${file} `;
+    const token = item.kind === "smart" ? item.spec.token : item.file;
+    const inserted = `@${token} `;
     input.value = `${before}${inserted}${after}`;
     input.selectionStart = input.selectionEnd = before.length + inserted.length;
-    if (!S.extraFiles.includes(file)) S.extraFiles.push(file);
+    if (item.kind === "file") {
+      if (!S.extraFiles.includes(item.file)) S.extraFiles.push(item.file);
+    } else {
+      const sid = item.spec.id;
+      void resolveSmartMentionNote(sid).then((note) => {
+        if (!note) return;
+        S.extraNotes = [...S.extraNotes.filter((n) => n.id !== note.id), note];
+        renderChips();
+      });
+    }
     closeMention();
     renderChips();
     autosize();
@@ -1066,17 +1084,21 @@ function build() {
       return;
     }
     mentionBox.replaceChildren(
-      ...mentionItems.map((file, i) => {
+      ...mentionItems.map((item, i) => {
         const row = h("button", `ai-mention-item${i === mentionIdx ? " active" : ""}`);
         row.type = "button";
         row.setAttribute("role", "option");
         row.setAttribute("aria-selected", String(i === mentionIdx));
-        row.append(h("span", "ai-mention-name", baseName(file)));
-        const dir = dirName(file);
-        if (dir) row.append(h("span", "ai-mention-dir", dir));
+        if (item.kind === "smart") {
+          row.append(h("span", "ai-mention-name", `@${item.spec.token}`), h("span", "ai-mention-dir", item.spec.description()));
+        } else {
+          row.append(h("span", "ai-mention-name", baseName(item.file)));
+          const dir = dirName(item.file);
+          if (dir) row.append(h("span", "ai-mention-dir", dir));
+        }
         row.onmousedown = (e) => {
           e.preventDefault();
-          pickMention(file);
+          pickMention(item);
         };
         return row;
       }),
@@ -1108,7 +1130,12 @@ function build() {
     if (ws.root !== root || mentionStart < 0) return;
     const again = fileMentionAt(input.value, input.selectionStart ?? input.value.length);
     if (!again || again.query !== mentionQuery) return;
-    mentionItems = filterProjectFiles(S.mentionFiles.list, again.query, 8);
+    const smarts: MentionCandidate[] = filterContextMentions(again.query).map((spec) => ({ kind: "smart", spec }));
+    const files: MentionCandidate[] = filterProjectFiles(S.mentionFiles.list, again.query, Math.max(4, 10 - smarts.length)).map((file) => ({
+      kind: "file",
+      file,
+    }));
+    mentionItems = [...smarts, ...files];
     mentionIdx = 0;
     paintMention();
   };

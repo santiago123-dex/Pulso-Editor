@@ -1966,6 +1966,13 @@ export const en: Record<string, string> = {
   "Abre un archivo para buscar símbolos": "Open a file to search symbols",
   "No se encontraron símbolos en {file}": "No symbols found in {file}",
   "Ir a símbolo en {file}…": "Go to symbol in {file}…",
+  "Abre una carpeta para buscar símbolos en el proyecto": "Open a folder to search project symbols",
+  "Buscar símbolo en todo el proyecto (Ctrl+T)…": "Search symbol across workspace (Ctrl+T)…",
+  "No se encontraron símbolos en el proyecto.": "No symbols found in the workspace.",
+  "Ir a: Símbolo en todo el proyecto": "Go to: Symbol in workspace",
+  "Ejecutar pruebas del archivo": "Run file tests",
+  "Ejecutar": "Run",
+  "Abrir {url} en el navegador integrado": "Open {url} in integrated browser",
   "este archivo": "this file",
   "Ningún símbolo coincide.": "No matching symbols.",
   "Explica claramente qué hace este fragmento de código:": "Clearly explain what this code snippet does:",
@@ -2060,4 +2067,14 @@ export const en: Record<string, string> = {
   "Elige qué iconos aparecen fijos en la barra lateral. Los ocultos siguen disponibles en el botón «⋯» (Más vistas).":
     "Choose which icons stay pinned in the sidebar. Hidden ones remain accessible via the “⋯” (More views) button.",
   "El servidor de lenguaje tardó demasiado en arrancar": "The language server took too long to start",
+  // Paso 2: Menciones inteligentes de contexto (@diff, @problems, @terminal, @codebase) y Arreglar problema con IA
+  "Cambios actuales de Git": "Current Git changes",
+  "Errores y avisos del panel de Problemas": "Errors and warnings from the Problems panel",
+  "Salida reciente de la terminal": "Recent terminal output",
+  "Índice rápido de símbolos del proyecto": "Quick project symbol index",
+  "Problemas actuales del editor (@problems)": "Current editor problems (@problems)",
+  "Salida reciente de la terminal (@terminal)": "Recent terminal output (@terminal)",
+  "Índice de símbolos del proyecto (@codebase)": "Workspace symbol index (@codebase)",
+  "Cambios actuales de Git (@diff)": "Current Git changes (@diff)",
+  "Abrir en el chat de IA para corregir este problema": "Open in AI chat to fix this problem",
 };
