@@ -285,6 +285,16 @@ fn try_symlink(target: &Path, link: &Path) -> bool {
     return false;
 }
 
+/// Crea un enlace simbólico a una carpeta; `false` si el sistema no lo permite.
+fn try_symlink_dir(target: &Path, link: &Path) -> bool {
+    #[cfg(unix)]
+    return std::os::unix::fs::symlink(target, link).is_ok();
+    #[cfg(windows)]
+    return std::os::windows::fs::symlink_dir(target, link).is_ok();
+    #[cfg(not(any(unix, windows)))]
+    return false;
+}
+
 #[test]
 fn la_busqueda_no_sigue_enlaces_que_salen_de_la_carpeta() {
     let t = Tmp::new();
@@ -293,6 +303,20 @@ fn la_busqueda_no_sigue_enlaces_que_salen_de_la_carpeta() {
     fs::write(fuera.0.join("secreto.txt"), "aguja secreta").unwrap();
     if !try_symlink(&fuera.0.join("secreto.txt"), &t.0.join("enlace.txt")) {
         return; // sin permiso para crear enlaces: la prueba no aplica
+    }
+    let found = search_files_sync(norm(&t.0), "aguja".into(), true, false, false, vec![], &Default::default()).unwrap();
+    assert_eq!(found.len(), 1, "solo el archivo real, hay {}", found.len());
+    assert!(found[0].path.ends_with("real.txt"));
+}
+
+#[test]
+fn la_busqueda_no_entra_en_carpetas_enlazadas_fuera_del_workspace() {
+    let t = Tmp::new();
+    let fuera = Tmp::new();
+    fs::write(t.0.join("real.txt"), "aguja").unwrap();
+    fs::write(fuera.0.join("secreto.txt"), "aguja secreta").unwrap();
+    if !try_symlink_dir(&fuera.0, &t.0.join("dir_enlazado")) {
+        return;
     }
     let found = search_files_sync(norm(&t.0), "aguja".into(), true, false, false, vec![], &Default::default()).unwrap();
     assert_eq!(found.len(), 1, "solo el archivo real, hay {}", found.len());

@@ -4,6 +4,40 @@ Todos los cambios notables en Pulso Editor se documentan en este archivo.
 
 ## [Sin publicar]
 
+### Añadido
+- **Edición en línea (`Ctrl+K`), Checkpoints y menciones de IA:**
+  - Edición rápida asistida en línea (`Ctrl+K`) sobre la selección o línea actual con vista previa de cambios antes de aplicar.
+  - **Checkpoints y Rollback en 1 clic** para deshacer ediciones del Agente de IA de forma segura.
+  - **Menciones inteligentes en el chat (`@diff`, `@problems`, `@terminal`, `@codebase`)** que adjuntan automáticamente cambios de Git, diagnósticos activos, salida reciente de la terminal o índice de símbolos del proyecto.
+  - Botón **«Arreglar con IA»** en 1 clic tanto desde pruebas fallidas como desde cada diagnóstico del panel de Problemas.
+- **Pulso Cloud (endpoint propio y panel de cuenta):** soporte para endpoint compatible con OpenAI en completado en línea con clave almacenada en el almacén seguro del sistema (Keyring), servidor proxy de referencia (`pulso-cloud/`) con enrutamiento por tarea y control de cuota, panel de cuenta y créditos en Ajustes, y documentación en [docs/PULSO-CLOUD.md](docs/PULSO-CLOUD.md).
+- **Navegador nativo integrado:** vista de navegador basada en WebView hijo nativo de Tauri v2 (`src-tauri/src/browser.rs`) con pestañas, búsqueda en Google por defecto, navegación por web pública y servidores `localhost`, perfiles responsivos y modo pantalla completa real.
+- **Productividad diaria del editor:**
+  - **Terminal → Navegador en 1 clic:** detección automática de URLs locales (`localhost`, `127.0.0.1`) en la terminal con botón directo para abrirlas en el navegador integrado.
+  - **Ir a símbolo del proyecto (`Ctrl+T`)** e **Ir a símbolo del archivo (`Ctrl+Shift+O`)** con navegación rápida y filtrado.
+  - **Pruebas inline (CodeLens):** botones «Ejecutar prueba» directamente sobre `test()` / `it()` / `describe()` en archivos de pruebas.
+  - **Autocompletado de rutas y archivos** en `.gitignore` e imports, y actualización en vivo del estado de Git (Control de código) al guardar archivos.
+  - **Importación en 1 clic desde VS Code** (tema, fuente y preferencias) desde el onboarding y Ajustes.
+  - **Deshacer reemplazo masivo** tras ejecutar Reemplazar todo en archivos, **Comparar archivo activo con el portapapeles** y **Acciones rápidas de IA sobre selección** en el menú contextual de Monaco.
+- **Barra lateral renovada y experiencia de interfaz:** iconos más descriptivos, tooltips instantáneos sin retardo, vista esencial por defecto (7 vistas clave + menú `⋯` para las adicionales) con selección individual de iconos desde Ajustes.
+- **Ecosistema de extensiones e importador `.vsix`:** 9 extensiones integradas (temas, snippets, utilidades como Escudo `.env` opcional, Git Blame Lens y cliente `.http`/`.rest` con CodeLens y opciones por extensión) e importación en 1 clic de paquetes `.vsix` de VS Code (`src-tauri/src/vsix.rs`) con vista previa de permisos, validación anti Zip Slip y staging atómico.
+- **Soporte multi-lenguaje (gramáticas + LSP):** 8 gramáticas Monarch adicionales (TOML, Zig, Dart, Astro, Prisma, Nix, Svelte, Vue) y registro ampliado a 18 servidores LSP integrados (TypeScript/JavaScript, Python, Rust, Go, C/C++, Java, C#, PHP, Ruby, Kotlin, Swift, Dart, Zig, Svelte, Vue, Bash, YAML, Tailwind) más servidores personalizados por proyecto mediante `lspServers` en `.pulso/settings.json`.
+- **Visores nativos:** visores integrados para SVG (con alternancia código/vista previa), Audio, PDF, tablas CSV/TSV y visor Hex/Binario.
+- **Codificaciones y finales de línea:** detector y conversor en la barra de estado para `UTF-8`, `UTF-8 con BOM`, `UTF-16 LE/BE` y `Windows-1252`, junto al selector de fin de línea (`LF`/`CRLF`).
+- **Centro de notificaciones y Novedades:** historial persistente de avisos en la barra de estado y modal de novedades accesible desde la interfaz.
+- **Diseño flexible y presencia local:** modo de acoplamiento flexible (dock) con persistencia de disposición y transporte local de chat colaborativo mediante `.pulso/chat.json`.
+- **Centro de ajustes ampliado:** categorías dedicadas para Apariencia, Editor, Terminal, Archivos, Extensiones, LSP, Formateadores externos, IA y privacidad.
+- **Tablero Kanban local y cliente HTTP integrado:** tablero en vivo sobre el proyecto, ejecución de peticiones `.http`/`.rest` con respuestas formateadas y soporte de formateadores externos (Prettier, Ruff, rustfmt, gofmt, etc.).
+- **Búsqueda web para el agente (`web_search`):** herramienta de consulta web integrada en el agente con validación contra SSRF.
+
+### Corregido y Calidad
+- **Reinicio de servidor LSP:** corregido el bloqueo indefinido en «Iniciando…» al reiniciar el servidor de lenguaje.
+- **Escudo `.env` opcional:** desactivado por defecto para que las variables locales en `.env` sean visibles al programar, manteniendo la opción de activarlo para presentaciones o grabaciones.
+- **Calidad estricta en Rust (CI):** eliminados todos los avisos de Clippy y activado `cargo clippy --all-targets -- -D warnings` en `.github/workflows/ci.yml`; añadida guía de actualizaciones automáticas en [docs/AUTO-UPDATER.md](docs/AUTO-UPDATER.md).
+
+### Seguridad
+- **Endurecimiento contra enlaces simbólicos en búsqueda:** `search_files_sync` configura explícitamente `follow_links(false)` y descarta cualquier entrada de tipo symlink (tanto archivos como carpetas enlazadas fuera del espacio de trabajo), acompañado de prueba dedicada para carpetas enlazadas.
+
 ## [0.2.3] - 2026-11-25
 
 ### Seguridad
