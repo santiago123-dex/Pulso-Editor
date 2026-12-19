@@ -69,6 +69,8 @@ import { sendActiveHttpRequest } from "./httpClientView";
 import { initNotificationsUI, toggleNotificationsPopover } from "./notifications";
 import { closeDiff, openDiffRequest } from "./diffView";
 import { openSymbolPicker } from "./symbolPicker";
+import { invalidateWorkspaceSymbolsCache, openWorkspaceSymbolPicker } from "./workspaceSymbols";
+import { initInlineTestLens } from "./inlineTestLens";
 import { initAiSelectionActions } from "./aiSelectionActions";
 import { initInlineEditAction, openInlineEdit } from "./inlineEdit";
 import { initPathCompletions, invalidatePathCompletionCache } from "./pathCompletions";
@@ -837,6 +839,13 @@ register(
     run: () => openSymbolPicker(),
   },
   {
+    id: "go.workspaceSymbol",
+    label: t("Ir a: Símbolo en todo el proyecto"),
+    key: "Ctrl+T",
+    keywords: "simbolo symbol proyecto workspace funcion clase tipo ctrl t",
+    run: () => openWorkspaceSymbolPicker(),
+  },
+  {
     id: "search.undoReplace",
     label: t("Buscar: Deshacer último reemplazo masivo"),
     keywords: "deshacer undo reemplazo replace buscar restaurar",
@@ -1540,6 +1549,7 @@ let treeTimer = 0;
 onDocSaved((savedPath) => {
   beat();
   invalidatePathCompletionCache();
+  invalidateWorkspaceSymbolsCache();
   clearTimeout(treeTimer);
   const isGitMeta = /(?:^|[\\/])\.(?:gitignore|gitattributes)$/i.test(savedPath);
   treeTimer = window.setTimeout(() => {
@@ -1679,6 +1689,10 @@ void (async () => {
       prefillAiPrompt(prompt);
     });
     initPathCompletions();
+    initInlineTestLens((filePath) => {
+      showView("tests");
+      void runAllTests(filePath);
+    });
     setTestAiFixHandler((prompt) => {
       showView("ai");
       prefillAiPrompt(prompt);
