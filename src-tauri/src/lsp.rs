@@ -294,7 +294,9 @@ fn spawn_first_available(candidates: &[(String, &[&str])], root: &str) -> Result
     Err(last_err)
 }
 
-fn spawn_language_server(app: &AppHandle, root: &str, server_key: &str) -> Result<(Child, &'static str, Option<String>, Option<String>), String> {
+type SpawnedLanguageServer = (Child, &'static str, Option<String>, Option<String>);
+
+fn spawn_language_server(app: &AppHandle, root: &str, server_key: &str) -> Result<SpawnedLanguageServer, String> {
     match server_key {
         "typescript" => {
             let project = project_typescript(Path::new(root));
@@ -429,7 +431,7 @@ fn resolve_custom_lsp_spec(root: &Path, server_key: &str) -> Option<(String, Vec
     Some((cmd.to_string(), args))
 }
 
-fn spawn_custom_project_lsp(root: &str, server_key: &str) -> Result<(Child, &'static str, Option<String>, Option<String>), String> {
+fn spawn_custom_project_lsp(root: &str, server_key: &str) -> Result<SpawnedLanguageServer, String> {
     let Some((cmd, args)) = resolve_custom_lsp_spec(Path::new(root), server_key) else {
         return Err(tr("Servidor de lenguaje no soportado").into());
     };

@@ -379,3 +379,39 @@ pub(crate) async fn reveal_in_explorer(guard: tauri::State<'_, fsguard::Workspac
     .await
     .map_err(|e| e.to_string())?
 }
+
+/// Lee únicamente el `settings.json` de usuario de VS Code en su ruta estándar del sistema (solo lectura, máx. 512 KB).
+#[tauri::command]
+pub(crate) async fn read_vscode_user_settings() -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let candidate: Option<PathBuf> = {
+            #[cfg(windows)]
+            {
+                std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("Code").join("User").join("settings.json"))
+            }
+            #[cfg(target_os = "macos")]
+            {
+                std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library").join("Application Support").join("Code").join("User").join("settings.json"))
+            }
+            #[cfg(all(unix, not(target_os = "macos")))]
+            {
+                std::env::var_os("XDG_CONFIG_HOME")
+                    .map(PathBuf::from)
+                    .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+                    .map(|d| d.join("Code").join("User").join("settings.json"))
+            }
+        };
+        let Some(path) = candidate else { return Ok(None) };
+        if !path.is_file() {
+            return Ok(None);
+        }
+        let meta = fs::metadata(&path).map_err(|e| e.to_string())?;
+        if meta.len() > 512 * 1024 {
+            return Err(tr("El archivo settings.json de VS Code es demasiado grande").into());
+        }
+        let text = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        Ok(Some(text))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}

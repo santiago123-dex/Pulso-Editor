@@ -399,7 +399,7 @@ impl Permissions {
     }
 
     fn denied(&self, what: &str) -> Verdict {
-        Verdict::Deny(format!("{} {what}", tr("La persona denegó esto:")) + " " + &tr("No lo reintentes. Prueba otra cosa o pregunta cómo continuar."))
+        Verdict::Deny(format!("{} {what}", tr("La persona denegó esto:")) + " " + tr("No lo reintentes. Prueba otra cosa o pregunta cómo continuar."))
     }
 
     /// ¿Se puede ejecutar este comando (que no es de solo lectura)? Aplica las reglas y, si hace falta, pregunta.

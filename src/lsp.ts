@@ -112,6 +112,22 @@ function sessionById(id: number): Session | null {
   return null;
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
+}
+
 function send(s: Session, message: Json): Promise<void> {
   const operation = s.send.then(() => invoke<void>("lsp_send", { id: s.id, message }));
   s.send = operation.catch(() => {});
@@ -302,7 +318,7 @@ function startServer(server: LspServerId, root: string, current: number): Promis
     await ensureListeners();
     if (current !== generation) return;
     const args = server === "typescript" ? { root } : { root, server };
-    const started = await invoke<Started>("lsp_start", args);
+    const started = await withTimeout(invoke<Started>("lsp_start", args), 20_000, t("El servidor de lenguaje tardó demasiado en arrancar"));
     if (current !== generation) {
       await invoke("lsp_stop", { server }).catch(() => {});
       return;
@@ -468,10 +484,10 @@ export function setLspWorkspace(root: string | null) {
   failedServers.clear();
   builtIn(true);
   setLspState(root ? { kind: "starting" } : { kind: "off" });
-  transition = transition
-    .catch(() => {})
-    .then(async () => {
-      await invoke("lsp_stop");
+  const prevTransition = transition.catch(() => {});
+  transition = Promise.race([prevTransition, new Promise<void>((resolve) => window.setTimeout(resolve, 3000))]).then(async () => {
+    try {
+      await Promise.race([invoke("lsp_stop").catch(() => {}), new Promise<void>((resolve) => window.setTimeout(resolve, 4000))]);
       if (!root || current !== generation) return;
       await startServer("typescript", root, current);
       if (current !== generation) return;
@@ -481,7 +497,12 @@ export function setLspWorkspace(root: string | null) {
         if (target && target.server !== "typescript") extraServers.add(target.server);
       }
       for (const srv of extraServers) void startServer(srv, root, current);
-    });
+    } catch (e) {
+      if (current === generation && sessions.size === 0) {
+        setLspState({ kind: "stopped", reason: String(e) });
+      }
+    }
+  });
 }
 
 function active(model: monaco.editor.ITextModel): Session | null {

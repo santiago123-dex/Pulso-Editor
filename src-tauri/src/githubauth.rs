@@ -193,6 +193,7 @@ pub struct GithubApiResponse {
     pub link: Option<String>,
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn send_github_request(
     client: &reqwest::Client,
     token: Option<&str>,

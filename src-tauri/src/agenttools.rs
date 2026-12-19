@@ -858,7 +858,7 @@ pub async fn dispatch(s: &mut Session<'_>, name: &str, args: &Value) -> Outcome 
             }
             // En modo Agente, lo que no es de solo lectura pasa por los permisos: reglas guardadas y, si hace falta, la pregunta a la persona.
             if s.mode == Mode::Full && !is_read_only_command(&command) {
-                if let Verdict::Deny(msg) = s.perms.check_command(&command, &s.agent, |c| is_read_only_command(c)).await {
+                if let Verdict::Deny(msg) = s.perms.check_command(&command, &s.agent, is_read_only_command).await {
                     return Outcome::err("Command", ui, msg);
                 }
             }
@@ -1177,7 +1177,7 @@ mod tests {
         let ok = run(&mut s, "run_command", json!({ "command": if cfg!(windows) { "Write-Output hola-agente" } else { "echo hola-agente" } }));
         assert!(!ok.is_error, "{}", ok.result);
         assert!(ok.result.contains("hola-agente") && ok.result.starts_with("exit code 0"), "{}", ok.result);
-        let fail = run(&mut s, "run_command", json!({ "command": if cfg!(windows) { "exit 3" } else { "exit 3" } }));
+        let fail = run(&mut s, "run_command", json!({ "command": "exit 3" }));
         assert!(fail.is_error && fail.result.contains("exit code 3"), "{}", fail.result);
         // El directorio de trabajo es el del proyecto.
         let cwd = run(&mut s, "run_command", json!({ "command": if cfg!(windows) { "Get-Location | Select-Object -ExpandProperty Path" } else { "pwd" } }));

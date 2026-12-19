@@ -511,6 +511,7 @@ fn client() -> Result<reqwest::Client, String> {
 }
 
 /// Una vuelta con el modelo: manda la conversación y va entregando el texto; devuelve lo que pidió y los tokens.
+#[allow(clippy::too_many_arguments)]
 pub async fn stream_round(
     ep: &Endpoint<'_>,
     model: &str,

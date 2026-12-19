@@ -65,3 +65,16 @@ export function testSummaryLine(res: Pick<TestRunResult, "passed" | "failed" | "
   const secs = `${(res.duration_ms / 1000).toFixed(1)} s`;
   return parts.length ? `${parts.join(" · ")} · ${secs}` : secs;
 }
+
+/** Construye un prompt estructurado para pedir a la IA que diagnostique y corrija una prueba fallida. */
+export function buildFailedTestAiPrompt(testCase: TestCaseResult, runner: string, output = ""): string {
+  const excerpt = output.trim().slice(-2400);
+  const lines = [
+    `La prueba \`${testCase.name}\` en \`${testCase.file}\` falló al ejecutarla con \`${runner}\`.`,
+    "Analiza la causa raíz, corrige el código (o la prueba si el fallo está en ella) y verifica que vuelva a pasar.",
+  ];
+  if (excerpt) {
+    lines.push("", "Salida relevante:", "```text", excerpt, "```");
+  }
+  return lines.join("\n");
+}

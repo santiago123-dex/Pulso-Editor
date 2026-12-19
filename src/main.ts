@@ -67,9 +67,17 @@ import { maybeShowChangelog, openChangelogModal } from "./changelogModal";
 import { detectDocEncoding, encodingLabel, getDocEncoding, openEncodingPicker } from "./encodingPicker";
 import { sendActiveHttpRequest } from "./httpClientView";
 import { initNotificationsUI, toggleNotificationsPopover } from "./notifications";
-import { closeDiff } from "./diffView";
+import { closeDiff, openDiffRequest } from "./diffView";
+import { openSymbolPicker } from "./symbolPicker";
+import { initAiSelectionActions } from "./aiSelectionActions";
+import { initInlineEditAction, openInlineEdit } from "./inlineEdit";
+import { initPathCompletions, invalidatePathCompletionCache } from "./pathCompletions";
+import { importVsCodeSettings } from "./vscodeImport";
+import { setTestAiFixHandler } from "./testsView";
+import { prefillAiPrompt, revertLastAgentCheckpoint } from "./aiChat";
+import { undoLastBulkReplace } from "./search";
 import { closePreview, openHexPreview, openPreviewFor } from "./preview";
-import { openWebPreview } from "./webPreview";
+import { openWebPreview, toggleWebPreview } from "./webPreview";
 import { isOnboardingDone, openOnboarding, shouldShowOnboarding } from "./onboarding";
 import { initIssues, loadIssues } from "./issues";
 import { initProblems, resetProjectProblems, runProjectProblemsCheck, setProblemsVisible } from "./problems";
@@ -200,9 +208,14 @@ hooks.focusEditor = () => focusedEditor()?.focus();
 type View = "explorer" | "search" | "git" | "issues" | "problems" | "tests" | "debug" | "extensions" | "chat" | "prs" | "ai";
 let currentView: View = "explorer";
 
-function showView(view: View | "settings") {
+function showView(view: View | "settings" | "browser") {
   if (view === "settings") {
     toggleSettings();
+    return;
+  }
+  if (view === "browser") {
+    closeSettings();
+    toggleWebPreview();
     return;
   }
   closeSettings();
@@ -234,7 +247,7 @@ function showView(view: View | "settings") {
   if (view === "git") void refreshScm();
 }
 initActivityBar({
-  onSelect: (view) => showView(view as View | "settings"),
+  onSelect: (view) => showView(view as View | "settings" | "browser"),
   activeView: () => currentView,
 });
 
@@ -815,6 +828,51 @@ register(
     key: "Ctrl+Alt+Z",
     keywords: "zen enfoque concentracion pantalla completa ocultar barras",
     run: toggleZenMode,
+  },
+  {
+    id: "go.symbol",
+    label: t("Ir a: Símbolo en el archivo actual"),
+    key: "Ctrl+Shift+O",
+    keywords: "simbolo symbol funcion clase metodo outline ir a",
+    run: () => openSymbolPicker(),
+  },
+  {
+    id: "search.undoReplace",
+    label: t("Buscar: Deshacer último reemplazo masivo"),
+    keywords: "deshacer undo reemplazo replace buscar restaurar",
+    run: () => void undoLastBulkReplace(),
+  },
+  {
+    id: "file.compareClipboard",
+    label: t("Archivo: Comparar con portapapeles"),
+    keywords: "diff comparar portapapeles clipboard diferencias",
+    run: () => {
+      const p = activePath();
+      if (p) config.onCompareClipboard?.(p);
+    },
+  },
+  {
+    id: "ai.inlineEdit",
+    label: t("Pulso IA: Edición rápida en línea"),
+    key: "Ctrl+K",
+    keywords: "ia ai inline editar edit rapido ctrl k",
+    run: () =>
+      openInlineEdit((prompt) => {
+        showView("ai");
+        prefillAiPrompt(prompt);
+      }),
+  },
+  {
+    id: "ai.revertCheckpoint",
+    label: t("IA: Revertir último checkpoint del agente"),
+    keywords: "ia ai checkpoint revertir rollback deshacer agente",
+    run: () => void revertLastAgentCheckpoint(),
+  },
+  {
+    id: "pref.importVsCode",
+    label: t("Configuración: Importar ajustes desde VS Code"),
+    keywords: "vscode importar settings configuracion migrar",
+    run: () => void importVsCodeSettings(),
   },
   {
     id: "layout.toggleSidebarSide",
@@ -1479,12 +1537,17 @@ onSettingsChange(() => {
 });
 
 let treeTimer = 0;
-onDocSaved(() => {
+onDocSaved((savedPath) => {
   beat();
+  invalidatePathCompletionCache();
   clearTimeout(treeTimer);
+  const isGitMeta = /(?:^|[\\/])\.(?:gitignore|gitattributes)$/i.test(savedPath);
   treeTimer = window.setTimeout(() => {
-    if (ws.root) void refreshGitDecorations();
-  }, 1500);
+    if (!ws.root) return;
+    void refreshScm();
+    void refreshGitDecorations();
+    if (isGitMeta) void refreshTree();
+  }, 250);
 });
 
 const BRANCH_ICON =
@@ -1591,6 +1654,35 @@ void (async () => {
     registerExtraMonacoLanguages();
     initNotificationsUI();
     initLayoutDock(startupSession?.root ?? startupLastRoot);
+    config.onCompareClipboard = (path: string) => {
+      const d = docs.get(path);
+      if (!d) return;
+      void navigator.clipboard
+        .readText()
+        .then((clip) =>
+          openDiffRequest({
+            title: t("{file} ↔ Portapapeles", { file: baseName(path) }),
+            sub: t("Portapapeles ↔ Editor"),
+            path,
+            openPath: path,
+            load: async () => ({ original: clip, modified: d.model.getValue(), binary: false }),
+          }),
+        )
+        .catch(() => setStatus(t("No se pudo leer el portapapeles"), 3500));
+    };
+    initAiSelectionActions((prompt) => {
+      showView("ai");
+      prefillAiPrompt(prompt);
+    });
+    initInlineEditAction((prompt) => {
+      showView("ai");
+      prefillAiPrompt(prompt);
+    });
+    initPathCompletions();
+    setTestAiFixHandler((prompt) => {
+      showView("ai");
+      prefillAiPrompt(prompt);
+    });
     rerenderGroups();
     if (!inTauri) return;
     const windowFolder = new URLSearchParams(window.location.search).get("folder");

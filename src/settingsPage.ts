@@ -1,7 +1,17 @@
+import { invoke } from "@tauri-apps/api/core";
+import {
+  applyEssentialActivityPreset,
+  getActivityItems,
+  onActivityChange,
+  setActivityVisible,
+  showAllActivityButtons,
+} from "./activityBar";
 import { commands } from "./commands";
 import { BUILTIN_EXTENSIONS, loadBuiltinState, setBuiltinEnabled } from "./extBuiltins";
 import { syncBuiltinExtensionsRuntime } from "./extRuntime";
 import { t } from "./i18n";
+import { resetInlineAiBackoff } from "./inlineCompletion";
+import { fetchPulsoCloudAccount, formatCloudCreditsSummary } from "./pulsoCloud";
 import { disconnectGithub, getAccount, hasToken, refreshAccount, setToken } from "./github";
 import { connectFlow } from "./githubConnect";
 import { buildKeybindings } from "./keybindingsView";
@@ -255,6 +265,43 @@ function buildAppearance() {
       "sintaxis syntax resaltado",
     ),
     row(t("Temas de VS Code"), t("Importa un tema que ya tengas instalado en VS Code o un archivo .json."), imp, "importar vscode theme"),
+    (() => {
+      const box = h("div", "sp-sidebar-icons");
+      const presets = h("div", "sp-inline-actions");
+      const essBtn = h("button", "sp-btn", t("Vista esencial (7)")) as HTMLButtonElement;
+      essBtn.type = "button";
+      essBtn.onclick = () => applyEssentialActivityPreset();
+      const allBtn = h("button", "sp-btn", t("Mostrar todos (12)")) as HTMLButtonElement;
+      allBtn.type = "button";
+      allBtn.onclick = () => showAllActivityButtons();
+      presets.append(essBtn, allBtn);
+
+      const grid = h("div", "sp-inline-actions");
+      grid.style.flexWrap = "wrap";
+      grid.style.marginTop = "8px";
+      const renderChips = () => {
+        grid.replaceChildren();
+        for (const item of getActivityItems()) {
+          const btn = h(
+            "button",
+            `sp-btn${item.visible ? " primary" : ""}`,
+            `${item.visible ? "✓ " : ""}${item.label}`,
+          ) as HTMLButtonElement;
+          btn.type = "button";
+          btn.onclick = () => setActivityVisible(item.id, !item.visible);
+          grid.append(btn);
+        }
+      };
+      onActivityChange(renderChips);
+      syncers.push(renderChips);
+      box.append(presets, grid);
+      return row(
+        t("Iconos visibles en la barra lateral"),
+        t("Elige qué iconos aparecen fijos en la barra lateral. Los ocultos siguen disponibles en el botón «⋯» (Más vistas)."),
+        box,
+        "barra lateral iconos actividad ocultar mostrar esencial",
+      );
+    })(),
   ]);
 }
 
@@ -463,16 +510,130 @@ function buildEditor() {
       modelInput.spellcheck = false;
       modelInput.onchange = () => {
         state.settings.inlineAiModel = modelInput.value.trim();
+        resetInlineAiBackoff();
         commit();
       };
       syncers.push(() => {
         modelInput.value = state.settings.inlineAiModel || "";
       });
       return row(
-        t("Modelo de Ollama para autocompletado"),
-        t("Déjalo vacío para elegir automáticamente el mejor modelo de código instalado en Ollama."),
+        t("Modelo de IA en línea (Tab / Ctrl+K)"),
+        t("Déjalo vacío para elegir automáticamente en Ollama o usar el modelo por defecto del endpoint."),
         modelInput,
-        "ollama modelo autocompletado ia",
+        "ollama modelo autocompletado ia pulso cloud",
+      );
+    })(),
+    (() => {
+      const epInput = document.createElement("input");
+      epInput.id = "st-inline-ai-endpoint";
+      epInput.type = "url";
+      epInput.placeholder = t("Vacío = Ollama local (ej. https://api.pulso.dev/v1)");
+      epInput.spellcheck = false;
+      epInput.onchange = () => {
+        state.settings.inlineAiEndpoint = epInput.value.trim();
+        resetInlineAiBackoff();
+        commit();
+      };
+      syncers.push(() => {
+        epInput.value = state.settings.inlineAiEndpoint || "";
+      });
+      return row(
+        t("Endpoint de IA en línea (Pulso Cloud / OpenAI compatible)"),
+        t("Conecta Tab y Ctrl+K a un servidor propio o compatible con OpenAI (/chat/completions). Vacío usa Ollama local."),
+        epInput,
+        "pulso cloud endpoint openai groq openrouter inline tab ctrl k",
+      );
+    })(),
+    (() => {
+      const wrap = h("div", "sp-inline-actions");
+      const keyInput = document.createElement("input");
+      keyInput.id = "st-inline-ai-key";
+      keyInput.type = "password";
+      keyInput.placeholder = t("sk-… (guardada en el almacén seguro)");
+      keyInput.autocomplete = "off";
+      const saveBtn = h("button", "sp-btn", t("Guardar")) as HTMLButtonElement;
+      saveBtn.type = "button";
+      const clearBtn = h("button", "sp-btn", t("Borrar")) as HTMLButtonElement;
+      clearBtn.type = "button";
+      const refreshKeyState = async () => {
+        if (!("__TAURI_INTERNALS__" in window)) return;
+        const has = await invoke<boolean>("ai_inline_has_api_key").catch(() => false);
+        keyInput.placeholder = has ? t("Clave guardada en el almacén seguro") : t("sk-… (guardada en el almacén seguro)");
+        clearBtn.disabled = !has;
+      };
+      saveBtn.onclick = async () => {
+        const val = keyInput.value.trim();
+        if (!val) return;
+        try {
+          await invoke("ai_inline_set_api_key", { key: val });
+          keyInput.value = "";
+          resetInlineAiBackoff();
+          setStatus(t("Clave del endpoint de IA guardada en el almacén seguro"), 3500);
+          void refreshKeyState();
+        } catch (err) {
+          setStatus(String(err), 4000);
+        }
+      };
+      clearBtn.onclick = async () => {
+        try {
+          await invoke("ai_inline_clear_api_key");
+          keyInput.value = "";
+          resetInlineAiBackoff();
+          setStatus(t("Clave del endpoint de IA eliminada"), 3000);
+          void refreshKeyState();
+        } catch (err) {
+          setStatus(String(err), 4000);
+        }
+      };
+      syncers.push(() => void refreshKeyState());
+      wrap.append(keyInput, saveBtn, clearBtn);
+      return row(
+        t("Clave API del endpoint en línea"),
+        t("Se guarda cifrada en el almacén de credenciales del sistema; la ventana nunca vuelve a leerla."),
+        wrap,
+        "api key clave secreto keyring pulso cloud",
+      );
+    })(),
+    (() => {
+      const wrap = h("div", "sp-inline-actions");
+      const statusText = h("span", "sp-hint", t("Sin comprobar"));
+      const checkBtn = h("button", "sp-btn", t("Comprobar cuenta y créditos")) as HTMLButtonElement;
+      checkBtn.type = "button";
+      const fastBtn = h("button", "sp-btn", t("Usar pulso-fast")) as HTMLButtonElement;
+      fastBtn.type = "button";
+      fastBtn.onclick = () => {
+        state.settings.inlineAiModel = "pulso-fast";
+        resetInlineAiBackoff();
+        commit();
+        setStatus(t("Modelo en línea establecido en pulso-fast"), 3000);
+      };
+      checkBtn.onclick = async () => {
+        const ep = (state.settings.inlineAiEndpoint || "").trim();
+        if (!ep) {
+          statusText.textContent = t("Configura primero el endpoint de Pulso Cloud");
+          return;
+        }
+        checkBtn.disabled = true;
+        statusText.textContent = t("Consultando cuenta…");
+        try {
+          const info = await fetchPulsoCloudAccount(ep);
+          if (!info) {
+            statusText.textContent = t("Respuesta no reconocida de /account");
+          } else {
+            statusText.textContent = formatCloudCreditsSummary(info);
+          }
+        } catch (err) {
+          statusText.textContent = String(err);
+        } finally {
+          checkBtn.disabled = false;
+        }
+      };
+      wrap.append(checkBtn, fastBtn, statusText);
+      return row(
+        t("Cuenta y créditos de Pulso Cloud"),
+        t("Comprueba tu plan y saldo disponible en /v1/account usando la clave guardada en el almacén seguro."),
+        wrap,
+        "pulso cloud cuenta creditos plan saldo fast",
       );
     })(),
   ]);

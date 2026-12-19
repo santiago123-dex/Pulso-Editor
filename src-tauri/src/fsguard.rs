@@ -269,13 +269,13 @@ impl ApprovedStore {
 
     pub fn contains(&self, canon: &Path) -> bool {
         let k = Self::key(canon);
-        self.load().iter().any(|x| *x == k)
+        self.load().contains(&k)
     }
 
     pub fn add(&self, canon: &Path) -> Result<(), String> {
         let k = Self::key(canon);
         let mut l = self.load();
-        if l.iter().any(|x| *x == k) {
+        if l.contains(&k) {
             return Ok(());
         }
         l.push(k);

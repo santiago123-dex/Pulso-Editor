@@ -285,6 +285,7 @@ const EN: &[(&str, &str)] = &[
     ("Ya existe un archivo o carpeta con ese nombre", "A file or folder with that name already exists"),
     ("No se puede mover una carpeta dentro de sí misma", "A folder can't be moved into itself"),
     ("No se pudo abrir el explorador de archivos: {e}", "Couldn't open File Explorer: {e}"),
+    ("El archivo settings.json de VS Code es demasiado grande", "VS Code settings.json is too large"),
     ("La búsqueda está vacía", "The search is empty"),
     ("Expresión regular no válida: {e}", "Invalid regular expression: {e}"),
     ("El archivo es binario, demasiado grande o no es UTF-8; no se modifica", "The file is binary, too large or not UTF-8; it isn't changed"),

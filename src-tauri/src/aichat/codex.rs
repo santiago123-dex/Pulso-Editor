@@ -211,7 +211,7 @@ pub fn read_codex_quota_from(home: Option<&Path>) -> Option<CodexQuota> {
             }
         }
     }
-    files.sort_by(|a, b| b.0.cmp(&a.0));
+    files.sort_by_key(|item| std::cmp::Reverse(item.0));
     for (_, path) in files.into_iter().take(12) {
         let Ok(raw) = std::fs::read_to_string(&path) else { continue };
         for line in raw.lines().rev() {

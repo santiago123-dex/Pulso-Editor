@@ -19,6 +19,7 @@ pub mod agentmem;
 pub mod agentperms;
 pub mod agenttools;
 pub mod aichat;
+pub mod browser;
 pub mod catalog;
 pub mod chatcrypt;
 mod cli;
@@ -200,6 +201,7 @@ pub fn run() {
             search_files,
             replace_in_file,
             scan_vscode_themes,
+            read_vscode_user_settings,
             git_status,
             git_remote,
             gitops::git_changes,
@@ -256,6 +258,18 @@ pub fn run() {
             git_hunks::git_file_hunks,
             git_hunks::git_apply_hunk,
             inline_ai::ai_inline_complete,
+            inline_ai::ai_inline_edit,
+            inline_ai::ai_inline_set_api_key,
+            inline_ai::ai_inline_has_api_key,
+            inline_ai::ai_inline_clear_api_key,
+            inline_ai::ai_inline_account_status,
+            browser::browser_navigate,
+            browser::browser_set_bounds,
+            browser::browser_hide,
+            browser::browser_show,
+            browser::browser_go_back,
+            browser::browser_go_forward,
+            browser::browser_reload,
             dap::dap_list_configs,
             dap::dap_create_launch_file,
             dap::dap_launch,
