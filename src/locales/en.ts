@@ -2067,4 +2067,14 @@ export const en: Record<string, string> = {
   "Elige qué iconos aparecen fijos en la barra lateral. Los ocultos siguen disponibles en el botón «⋯» (Más vistas).":
     "Choose which icons stay pinned in the sidebar. Hidden ones remain accessible via the “⋯” (More views) button.",
   "El servidor de lenguaje tardó demasiado en arrancar": "The language server took too long to start",
+  // Paso 2: Menciones inteligentes de contexto (@diff, @problems, @terminal, @codebase) y Arreglar problema con IA
+  "Cambios actuales de Git": "Current Git changes",
+  "Errores y avisos del panel de Problemas": "Errors and warnings from the Problems panel",
+  "Salida reciente de la terminal": "Recent terminal output",
+  "Índice rápido de símbolos del proyecto": "Quick project symbol index",
+  "Problemas actuales del editor (@problems)": "Current editor problems (@problems)",
+  "Salida reciente de la terminal (@terminal)": "Recent terminal output (@terminal)",
+  "Índice de símbolos del proyecto (@codebase)": "Workspace symbol index (@codebase)",
+  "Cambios actuales de Git (@diff)": "Current Git changes (@diff)",
+  "Abrir en el chat de IA para corregir este problema": "Open in AI chat to fix this problem",
 };

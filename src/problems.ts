@@ -1,6 +1,7 @@
 import { t } from "./i18n";
 import * as monaco from "monaco-editor";
 import { invoke } from "@tauri-apps/api/core";
+import { buildProblemFixAiPrompt } from "./ai/contextMentions";
 import { docs, onDocsChange } from "./docs";
 import { openFile } from "./groups";
 import { fileIcon } from "./icons";
@@ -22,6 +23,12 @@ let scanToken = 0;
 let timer = 0;
 let visible = false;
 const collapsed = new Set<string>();
+let onFixProblemWithAi: ((prompt: string) => void) | null = null;
+
+/** Registra el manejador para enviar un problema del panel al chat de IA en 1 clic. */
+export function setProblemAiFixHandler(fn: (prompt: string) => void): void {
+  onFixProblemWithAi = fn;
+}
 
 export function collectProblems(): Problem[] {
   const out: Problem[] = [];
@@ -183,6 +190,16 @@ function paint(all: Problem[]) {
       const msg = h("span", "pmsg", p.message.split("\n")[0]);
       const where = h("span", "pwhere", `${p.source ? p.source + (p.code ? `(${p.code}) ` : " ") : ""}[${p.line}, ${p.col}]`);
       row.append(dot, msg, where);
+      if (onFixProblemWithAi && (p.severity === "error" || p.severity === "warning")) {
+        const fixBtn = h("button", "icon-btn test-fix-ai", t("Arreglar con IA")) as HTMLButtonElement;
+        fixBtn.type = "button";
+        fixBtn.title = t("Abrir en el chat de IA para corregir este problema");
+        fixBtn.onclick = (e) => {
+          e.stopPropagation();
+          onFixProblemWithAi?.(buildProblemFixAiPrompt(p, rel(p.path)));
+        };
+        row.append(fixBtn);
+      }
       row.title = p.message;
       row.onclick = () => void openFile(p.path, { line: p.line, col: p.col, len: selectionLength(p) });
       box.append(row);

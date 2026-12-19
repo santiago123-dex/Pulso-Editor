@@ -82,7 +82,7 @@ import { closePreview, openHexPreview, openPreviewFor } from "./preview";
 import { openWebPreview, toggleWebPreview } from "./webPreview";
 import { isOnboardingDone, openOnboarding, shouldShowOnboarding } from "./onboarding";
 import { initIssues, loadIssues } from "./issues";
-import { initProblems, resetProjectProblems, runProjectProblemsCheck, setProblemsVisible } from "./problems";
+import { initProblems, resetProjectProblems, runProjectProblemsCheck, setProblemAiFixHandler, setProblemsVisible } from "./problems";
 import { initTestsView, resetTestsView, runAllTests, setTestsVisible } from "./testsView";
 import {
   initDebug,
@@ -1694,6 +1694,10 @@ void (async () => {
       void runAllTests(filePath);
     });
     setTestAiFixHandler((prompt) => {
+      showView("ai");
+      prefillAiPrompt(prompt);
+    });
+    setProblemAiFixHandler((prompt) => {
       showView("ai");
       prefillAiPrompt(prompt);
     });

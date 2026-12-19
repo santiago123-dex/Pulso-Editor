@@ -64,7 +64,7 @@ export function getRecentTerminalOutput(): string {
   return target?.recentOutput.trim() ?? "";
 }
 
-const inTauri = "__TAURI_INTERNALS__" in window;
+const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 let order: Term[] = [];
 const byId = new Map<number, Term>();
 let active: Term | null = null;
