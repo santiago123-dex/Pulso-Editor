@@ -583,6 +583,19 @@ main { flex-direction: column; }
   font-variant-numeric: tabular-nums;
 }
 .term-meta[hidden] { display: none; }
+.term-preview-btn {
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font: 600 11px var(--mono);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.term-preview-btn:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.term-preview-btn[hidden] { display: none; }
 .panel-actions {
   display: flex; align-items: center; gap: 2px; flex: none;
   background: color-mix(in srgb, var(--bg) 85%, transparent);

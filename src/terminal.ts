@@ -4,7 +4,9 @@ import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { detectLocalUrlsInText } from "./browserModel";
 import { readStorage, writeStorage } from "./core/storage";
+import { openWebPreview } from "./webPreview";
 import { terminalKeyAction } from "./terminalKeys";
 import { commit, currentTheme, state } from "./settings";
 import {
@@ -31,6 +33,35 @@ interface Term {
   fit: FitAddon;
   el: HTMLElement;
   exited: boolean;
+  recentOutput: string;
+  detectedUrl: string | null;
+}
+
+const textDecoder = new TextDecoder("utf-8", { fatal: false });
+const MAX_RECENT_TERM_CHARS = 6000;
+
+// eslint-disable-next-line no-control-regex
+const ANSI_RE = /\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-Z\\-_])/g;
+
+function recordTermOutput(t: Term, bytes: Uint8Array) {
+  const chunk = textDecoder.decode(bytes, { stream: true }).replace(ANSI_RE, "");
+  if (!chunk) return;
+  const next = t.recentOutput + chunk;
+  t.recentOutput = next.length > MAX_RECENT_TERM_CHARS ? next.slice(-MAX_RECENT_TERM_CHARS) : next;
+  const urls = detectLocalUrlsInText(chunk);
+  if (urls.length) {
+    const latest = urls[urls.length - 1];
+    if (t.detectedUrl !== latest) {
+      t.detectedUrl = latest;
+      if (t === active) syncMeta();
+    }
+  }
+}
+
+/** Devuelve la salida reciente (sin códigos ANSI) de la terminal activa para contexto de IA (`@terminal`). */
+export function getRecentTerminalOutput(): string {
+  const target = active ?? order[order.length - 1];
+  return target?.recentOutput.trim() ?? "";
 }
 
 const inTauri = "__TAURI_INTERNALS__" in window;
@@ -68,8 +99,12 @@ async function ensureListening() {
   await listen<{ id: number; data: string }>("term-data", (e) => {
     const bytes = decode(e.payload.data);
     const t = byId.get(e.payload.id);
-    if (t) t.xterm.write(bytes);
-    else early.set(e.payload.id, [...(early.get(e.payload.id) ?? []), bytes]);
+    if (t) {
+      t.xterm.write(bytes);
+      recordTermOutput(t, bytes);
+    } else {
+      early.set(e.payload.id, [...(early.get(e.payload.id) ?? []), bytes]);
+    }
   });
   await listen<{ id: number; code: number }>("term-exit", (e) => {
     const t = byId.get(e.payload.id);
@@ -106,16 +141,36 @@ function shellBadge(label: string): string {
 
 function syncMeta() {
   const meta = document.getElementById("term-meta");
+  const previewBtn = document.getElementById("term-preview") as HTMLButtonElement | null;
   const panel = $("panel");
   if (!meta) return;
   panel.classList.toggle("term-err", !!active?.exited);
   if (!active) {
     meta.hidden = true;
+    if (previewBtn) previewBtn.hidden = true;
     return;
   }
   const dir = active.cwd ? (active.cwd.replace(/\\/g, "/").split("/").filter(Boolean).pop() ?? "") : "";
   meta.textContent = `${dir ? `${dir} · ` : ""}${active.xterm.cols}×${active.xterm.rows}`;
   meta.hidden = false;
+  if (previewBtn) {
+    const url = active.detectedUrl;
+    if (url) {
+      let short = url;
+      try {
+        const u = new URL(url);
+        short = u.port ? `${u.hostname}:${u.port}` : u.hostname;
+      } catch {
+        /* mantener url */
+      }
+      previewBtn.textContent = `↗ ${short}`;
+      previewBtn.title = tr("Abrir {url} en el navegador integrado", { url });
+      previewBtn.onclick = () => openWebPreview(url);
+      previewBtn.hidden = false;
+    } else {
+      previewBtn.hidden = true;
+    }
+  }
 }
 
 function renderTabs() {
@@ -304,7 +359,7 @@ export async function newTerminal(opts: { shell?: ShellInfo; cwd?: string } = {}
     return false;
   }
 
-  const t: Term = { id, label: `${shell.label} ${++counter}`, cwd, xterm, fit, el, exited: false };
+  const t: Term = { id, label: `${shell.label} ${++counter}`, cwd, xterm, fit, el, exited: false, recentOutput: "", detectedUrl: null };
   byId.set(id, t);
   order.push(t);
 
@@ -338,7 +393,10 @@ export async function newTerminal(opts: { shell?: ShellInfo; cwd?: string } = {}
     ]);
   });
 
-  for (const chunk of early.get(id) ?? []) xterm.write(chunk);
+  for (const chunk of early.get(id) ?? []) {
+    xterm.write(chunk);
+    recordTermOutput(t, chunk);
+  }
   early.delete(id);
   activateTerm(t);
   const code = earlyExit.get(id);
